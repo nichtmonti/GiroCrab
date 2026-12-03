@@ -186,7 +186,9 @@ QtObject {
     /// Excel CSV with optional IBAN, Tags (#831), Tagessaldo and Saldo (#577) columns; formatting and formula
     /// guard live in the core.
     function csv(report, o) {
-        const rows = PrintReport.rows(report.rows, asPrintOptions(o))
+        const layout = asPrintOptions(o)
+        layout.direction = "all" // The CSV query already applied the direction.
+        const rows = PrintReport.rows(report.rows, layout)
         let lines = []
         if (o.showCurrentBalance) {
             lines = usedAccounts(report.accounts, rows).map(a => ({ name: a.name, balance_cents: a.balance_cents,
@@ -208,7 +210,7 @@ QtObject {
                      counterparty_iban: r.counterparty_iban || "", tags: (r.tag_names || []).join(", "),
                      purpose: PrintReport.displayPurpose(r, o.firstLineOnly), category: r.category || "",
                      note: r.note || "", amount_cents: r.amount_cents, currency: r.currency, day_balance_cents: day,
-                     balance_cents: running[r.id] !== undefined ? running[r.id] : null }
+                     balance_cents: running[r.id] !== undefined ? running[r.id] : null, parts: r.parts || [] }
         })
         return AppModel.core("export_csv", { rows: out, balance_lines: lines,
             columns: { category: o.showCategory, note: o.showNote, daily_balance: o.showDailyBalance,
@@ -243,9 +245,9 @@ QtObject {
         return filter
     }
 
-    /// Bookings for an export, read on a worker thread (`list_transactions` enriches every row).
+    /// Bookings for an export, read on a worker thread. CSV carries only the matching split parts.
     /// `withBalances` (loadExportPage, #577): also the balance after each booking for the CSV „Saldo“
-    /// column, only for a selection of accounts, as in the list; `done(rows, { bookingID: cents }, tagNote)`.
+    /// column, only for a selection of accounts, as in the list.
     function loadExportBookings(accountIDs, preset, bookingIDs, o, ignoreListFilters, done, failed, withBalances) {
         const filter = exportFilter(accountIDs, preset, o, ignoreListFilters)
         filter.with_balances = !!withBalances
@@ -254,13 +256,19 @@ QtObject {
         // a reply from a vault that is no longer shown makes no file; `failed("")` ends the
         // caller's busy state without a message (the switch was the user's)
         const generation = AppModel.vaultGeneration
-        AppModel.coreAsync("list_transactions", { filter: filter }, page => {
+        const csv = o && o.format === "csv"
+        const args = { filter: filter }
+        if (csv) {
+            args.booking_ids = bookingIDs
+            args.direction = o.direction === "income" ? "Income" : o.direction === "expenses" ? "Expense" : null
+        }
+        AppModel.coreAsync(csv ? "list_csv_bookings" : "list_transactions", args, page => {
             if (generation !== AppModel.vaultGeneration) { failed(""); return }
-            let rows = page.transactions
-            if (bookingIDs) rows = rows.filter(b => bookingIDs.indexOf(b.id) >= 0)
+            let rows = csv ? page.bookings : page.transactions
+            if (!csv && bookingIDs) rows = rows.filter(b => bookingIDs.indexOf(b.id) >= 0)
             const balances = {}
             for (const b of page.running_balances || []) balances[b.booking_id] = b.balance_cents
-            done(rows, balances, tagNote)
+            done(rows, balances, tagNote, page.parts_filtered || false)
         }, e => failed(generation !== AppModel.vaultGeneration ? "" : e))
     }
 
@@ -301,7 +309,7 @@ QtObject {
     function buildFile(accountIDs, bookingIDs, o, done, failed) {
         const preset = o.scope === "selection" ? "current" : o.periodPreset
         const camt = isCamt(o.format)
-        loadExportBookings(accountIDs.length ? accountIDs : null, preset, bookingIDs, o, camt, (bookings, balances, tagNote) => {
+        loadExportBookings(accountIDs.length ? accountIDs : null, preset, bookingIDs, o, camt, (bookings, balances, tagNote, partsFiltered) => {
             if (!bookings.length) { done(null); return }
             try {
                 let report = exportReport(bookings, accountIDs, preset, bookingIDs, o, tagNote)
@@ -309,7 +317,7 @@ QtObject {
                 report.generated_at = new Date()
                 report = prepareStatement(report)
                 // CAMT.053: the core reads the booked balances itself (#483)
-                const needsDaily = o.format === "pdf" || (o.showDailyBalance && !camt)
+                const needsDaily = o.format === "pdf" || (o.showDailyBalance && o.format === "csv" && !partsFiltered)
                 if (needsDaily && report.rows.length) {
                     const earliest = report.rows.map(r => r.date).reduce((a, b) => (a < b ? a : b))
                     const ids = Object.keys(report.rows.reduce((m, r) => { m[r.account_id] = true; return m }, {}))

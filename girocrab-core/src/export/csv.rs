@@ -1,6 +1,8 @@
 //! Excel CSV export of rows the app prepared.
 
-/// One CSV line, already in output order.
+use crate::models::{Booking, BookingPart};
+
+/// One booking in CSV output order, with optional split parts.
 #[derive(Debug, Clone, PartialEq, uniffi::Record)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct ExportCsvRow {
@@ -26,6 +28,60 @@ pub struct ExportCsvRow {
     #[uniffi(default)]
     #[cfg_attr(feature = "serde", serde(default))]
     pub balance_cents: Option<i64>,
+    /// Split parts in their stored order, already narrowed by the export filter.
+    #[uniffi(default)]
+    #[cfg_attr(feature = "serde", serde(default))]
+    pub parts: Vec<BookingPart>,
+}
+
+impl From<Booking> for ExportCsvRow {
+    fn from(b: Booking) -> Self {
+        Self {
+            date: b.booking_date,
+            account_name: b.account_name,
+            counterparty: b.counterparty,
+            counterparty_iban: b.counterparty_iban,
+            purpose: b.purpose,
+            category: b.category_path,
+            note: b.note,
+            tags: b
+                .tags
+                .iter()
+                .map(|t| t.name.as_str())
+                .collect::<Vec<_>>()
+                .join(", "),
+            amount_cents: b.amount_cents,
+            currency: b.currency,
+            day_balance_cents: None,
+            balance_cents: None,
+            parts: b.parts,
+        }
+    }
+}
+
+impl ExportCsvRow {
+    /// Write one line for an ordinary booking, or one line per selected split part.
+    /// The bank's balance belongs to the end of the booking, after all its parts.
+    pub(crate) fn write_lines(mut self, mut write: impl FnMut(&Self)) {
+        let mut parts = std::mem::take(&mut self.parts).into_iter().peekable();
+        if parts.peek().is_none() {
+            write(&self);
+            return;
+        }
+        while let Some(part) = parts.next() {
+            let mut row = self.clone();
+            row.amount_cents = part.amount_cents;
+            row.category = part.category_name;
+            if !part.note.is_empty() {
+                row.note = part.note;
+            }
+            if parts.peek().is_some() {
+                row.balance_cents = None;
+                row.day_balance_cents = None;
+            }
+            write(&row);
+        }
+    }
 }
 
 /// `# Konto;Saldo;Währung;Datum` line above the header.
@@ -98,35 +154,61 @@ pub fn export_csv(
     }
     out.push_str(&header.join(";"));
     out.push_str("\r\n");
-    for r in &rows {
-        let mut cols = vec![
-            csv_text(&r.date),
-            csv_text(&r.account_name),
-            csv_text(&r.counterparty),
-        ];
-        if columns.iban {
-            cols.push(csv_text(&r.counterparty_iban));
+    for booking in rows {
+        booking.write_lines(|r| {
+            let mut cols = vec![
+                csv_text(&r.date),
+                csv_text(&r.account_name),
+                csv_text(&r.counterparty),
+            ];
+            if columns.iban {
+                cols.push(csv_text(&r.counterparty_iban));
+            }
+            cols.push(csv_text(&r.purpose));
+            if columns.category {
+                cols.push(csv_text(&r.category));
+            }
+            if columns.note {
+                cols.push(csv_text(&r.note));
+            }
+            if columns.tags {
+                cols.push(csv_text(&r.tags));
+            }
+            cols.push(csv_amount(r.amount_cents));
+            cols.push(csv_text(&r.currency));
+            if columns.running_balance {
+                cols.push(r.balance_cents.map(csv_amount).unwrap_or_default());
+            }
+            if columns.daily_balance {
+                cols.push(r.day_balance_cents.map(csv_amount).unwrap_or_default());
+            }
+            out.push_str(&cols.join(";"));
+            out.push_str("\r\n");
+        });
+    }
+    out
+}
+
+/// Compact CSV used by the Windows booking list's multi-select action.
+pub fn export_selection_csv(bookings: impl IntoIterator<Item = Booking>) -> String {
+    let mut out = String::from("Datum;Gegenpartei;Verwendungszweck;Kategorie;Betrag\n");
+    for mut booking in bookings {
+        // Match the labels in the Windows booking list.
+        if !booking.merchant_name.is_empty() {
+            std::mem::swap(&mut booking.counterparty, &mut booking.merchant_name);
         }
-        cols.push(csv_text(&r.purpose));
-        if columns.category {
-            cols.push(csv_text(&r.category));
-        }
-        if columns.note {
-            cols.push(csv_text(&r.note));
-        }
-        if columns.tags {
-            cols.push(csv_text(&r.tags));
-        }
-        cols.push(csv_amount(r.amount_cents));
-        cols.push(csv_text(&r.currency));
-        if columns.running_balance {
-            cols.push(r.balance_cents.map(csv_amount).unwrap_or_default());
-        }
-        if columns.daily_balance {
-            cols.push(r.day_balance_cents.map(csv_amount).unwrap_or_default());
-        }
-        out.push_str(&cols.join(";"));
-        out.push_str("\r\n");
+        std::mem::swap(&mut booking.category_path, &mut booking.category_name);
+        ExportCsvRow::from(booking).write_lines(|r| {
+            let row = [
+                csv_text(&r.date),
+                csv_text(&r.counterparty),
+                csv_text(&r.purpose),
+                csv_text(&r.category),
+                csv_amount(r.amount_cents),
+            ];
+            out.push_str(&row.join(";"));
+            out.push('\n');
+        });
     }
     out
 }
@@ -190,6 +272,7 @@ mod tests {
             currency: "EUR".into(),
             day_balance_cents: Some(1_000_000),
             balance_cents: Some(2_500),
+            parts: Vec::new(),
         };
         let line = ExportCsvBalanceLine {
             name: "=HYPERLINK(\"x\")".into(),
@@ -214,6 +297,24 @@ mod tests {
         assert!(csv.contains(
             "2025-03-02;Giro;Supermarkt <Nord>;DE02120300000000202051;Einkauf;Lebensmittel;Woche;Urlaub, Bar;-45,99;EUR;25,00;10000,00\r\n"
         ));
+        let part = |category_name: &str, amount_cents, note: &str| BookingPart {
+            category_id: None,
+            category_name: category_name.into(),
+            category_color_hex: String::new(),
+            category_symbol: String::new(),
+            amount_cents,
+            note: note.into(),
+        };
+        let split = ExportCsvRow {
+            parts: vec![
+                part("Bargeld", -4_000, "=Bank"),
+                part("Lebensmittel", -599, ""),
+            ],
+            ..row.clone()
+        };
+        let split_csv = export_csv(vec![split], all, vec![]);
+        assert!(split_csv.contains(";Bargeld;'=Bank;Urlaub, Bar;-40,00;EUR;;\r\n"));
+        assert!(split_csv.contains(";Lebensmittel;Woche;Urlaub, Bar;-5,99;EUR;25,00;10000,00\r\n"));
         let lean = export_csv(vec![row], ExportCsvColumns::default(), vec![]);
         assert!(lean.contains("Datum;Konto;Name;Verwendungszweck;Betrag;Währung\r\n"));
         assert!(!lean.contains("Woche"));
@@ -235,6 +336,7 @@ mod tests {
             currency: "EUR".into(),
             day_balance_cents: None,
             balance_cents: None,
+            parts: Vec::new(),
         };
         let line = ExportCsvBalanceLine {
             name: "Giro".into(),

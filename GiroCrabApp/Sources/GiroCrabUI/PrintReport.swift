@@ -98,7 +98,7 @@ struct PrintOptions: Codable, Equatable {
     }
 }
 
-/// One booking as the printout needs it (decoupled from the UniFFI record).
+/// One booking as the printout and CSV export need it.
 struct PrintRow: Identifiable, Equatable {
     let id: Int64
     let accountId: Int64
@@ -110,17 +110,19 @@ struct PrintRow: Identifiable, Equatable {
     let purpose: String
     let category: String
     let note: String
-    /// CSV only: counterparty IBAN and tag names.
+    /// CSV only: counterparty IBAN, tag names and split parts.
     let counterpartyIban: String
     let tagNames: [String]
+    let parts: [BookingPart]
 
     init(id: Int64, accountId: Int64, accountName: String, date: String, amountCents: Int64,
          currency: String = "EUR", counterparty: String, purpose: String, category: String = "", note: String = "",
-         counterpartyIban: String = "", tagNames: [String] = []) {
+         counterpartyIban: String = "", tagNames: [String] = [], parts: [BookingPart] = []) {
         self.id = id; self.accountId = accountId; self.accountName = accountName; self.date = date
         self.amountCents = amountCents; self.currency = currency; self.counterparty = counterparty
         self.purpose = purpose; self.category = category; self.note = note
         self.counterpartyIban = counterpartyIban; self.tagNames = tagNames
+        self.parts = parts
     }
 
     init(_ b: Booking) {
@@ -129,7 +131,7 @@ struct PrintRow: Identifiable, Equatable {
                   amountCents: b.amountCents, currency: b.currency, counterparty: name,
                   purpose: b.cleanPurpose.isEmpty ? b.purpose : b.cleanPurpose,
                   category: b.categoryPath, note: b.note, counterpartyIban: b.counterpartyIban,
-                  tagNames: b.tags.map(\.name))
+                  tagNames: b.tags.map(\.name), parts: b.parts)
     }
 }
 

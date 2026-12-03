@@ -982,7 +982,7 @@ extension AppModel {
 
     /// Running balances (#577) fit only a selection of accounts (one account, a
     /// group, all accounts), not a category or „Neue Umsätze“, whose rows come
-    /// from accounts the view does not name. The list and the CSV export share it.
+    /// from accounts the view does not name.
     var selectionHasBalances: Bool {
         switch sidebarSelection {
         case .account, .group, .bank, .userGroup, .allAccounts: true

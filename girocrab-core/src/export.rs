@@ -12,5 +12,7 @@ mod camt;
 mod csv;
 
 pub use camt::{Camt053Request, CamtVersion, esc};
-pub use csv::{ExportCsvBalanceLine, ExportCsvColumns, ExportCsvRow, export_csv};
+pub use csv::{
+    ExportCsvBalanceLine, ExportCsvColumns, ExportCsvRow, export_csv, export_selection_csv,
+};
 pub(crate) use csv::{csv_amount, csv_field, csv_text};

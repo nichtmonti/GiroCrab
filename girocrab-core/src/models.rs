@@ -985,6 +985,15 @@ pub struct BookingPage {
     pub day_balances: Vec<DailyBalance>,
 }
 
+/// Bookings ready for CSV, with only the split parts matching the filter.
+#[derive(Debug, Clone, uniffi::Record)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+pub struct CsvBookings {
+    pub bookings: Vec<Booking>,
+    pub running_balances: Vec<BookingBalance>,
+    pub parts_filtered: bool,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Record)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct BookingBalance {

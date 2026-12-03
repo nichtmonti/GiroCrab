@@ -723,21 +723,25 @@ fn account_csv(
     with_balance: bool,
 ) -> Result<(String, usize), String> {
     let page = v
-        .list_transactions(BookingFilter {
-            account_ids: vec![id],
-            date_from: from.clone(),
-            date_to: to.clone(),
-            limit: 0,
-            with_balances: opts.running_balance,
-            ..Default::default()
-        })
+        .list_csv_bookings(
+            BookingFilter {
+                account_ids: vec![id],
+                date_from: from.clone(),
+                date_to: to.clone(),
+                limit: 0,
+                with_balances: opts.running_balance,
+                ..Default::default()
+            },
+            None,
+            None,
+        )
         .map_err(|e| e.to_string())?;
     let balances: HashMap<i64, i64> = page
         .running_balances
         .iter()
         .map(|b| (b.booking_id, b.balance_cents))
         .collect();
-    let mut list = page.transactions;
+    let mut list = page.bookings;
     list.sort_by(|a, b| a.booking_date.cmp(&b.booking_date).then(a.id.cmp(&b.id)));
     let balance_lines = if with_balance {
         v.list_accounts()

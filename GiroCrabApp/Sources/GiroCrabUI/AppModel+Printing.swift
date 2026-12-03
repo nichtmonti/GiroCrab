@@ -129,17 +129,27 @@ extension AppModel {
     /// only for a selection of accounts, as in the list.
     func loadExportPage(accountIDs: [Int64]?, period: ExportPeriodPreset, bookingIDs: Set<Int64>?,
                         options: ExportOptions?, ignoreListFilters: Bool = false, withBalances: Bool = false)
-        async throws -> (bookings: [Booking], balances: [Int64: Int64])? {
+        async throws -> (bookings: [Booking], balances: [Int64: Int64], partsFiltered: Bool)? {
         var filter = exportFilter(accountIDs: accountIDs, period: period, options: options,
                                   ignoreListFilters: ignoreListFilters)
-        filter.withBalances = withBalances && selectionHasBalances
-        guard let page = try await vaultOffMain({ try $0.listTransactions(filter: filter) }) else {
-            return nil
+        let csv = options?.format == .csv
+        filter.withBalances = withBalances && (csv || selectionHasBalances)
+        let direction: BookingDirection? = switch options?.direction {
+        case .some(.income): .income
+        case .some(.expenses): .expense
+        default: nil
         }
-        var rows = page.transactions
-        if let bookingIDs { rows = rows.filter { bookingIDs.contains($0.id) } }
-        let balances = Dictionary(uniqueKeysWithValues: page.runningBalances.map { ($0.bookingId, $0.balanceCents) })
-        return (rows, balances)
+        let csvIDs = csv ? bookingIDs.map { Array($0) } : nil
+        guard let source = try await vaultOffMain({ [filter] vault -> CsvBookings in
+            if csv {
+                return try vault.listCsvBookings(filter: filter, bookingIds: csvIDs, direction: direction)
+            }
+            let page = try vault.listTransactions(filter: filter)
+            let rows = bookingIDs.map { ids in page.transactions.filter { ids.contains($0.id) } } ?? page.transactions
+            return CsvBookings(bookings: rows, runningBalances: page.runningBalances, partsFiltered: false)
+        }) else { return nil }
+        let balances = Dictionary(uniqueKeysWithValues: source.runningBalances.map { ($0.bookingId, $0.balanceCents) })
+        return (source.bookings, balances, source.partsFiltered)
     }
 
     /// Report for already loaded export bookings (cheap: no vault access).

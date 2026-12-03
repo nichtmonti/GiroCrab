@@ -397,7 +397,9 @@ enum BookingExportBuilder {
     /// Order, purpose line and balance edges are prepared here; formatting and the
     /// formula guard live in the core (`export_csv`).
     static func csv(_ report: PrintReport, options: ExportOptions) -> String {
-        let rows = PrintReportBuilder.rows(report.rows, options: options.asPrintOptions)
+        var layout = options.asPrintOptions
+        layout.direction = .all // The CSV query already applied the direction.
+        let rows = PrintReportBuilder.rows(report.rows, options: layout)
         var lines: [ExportCsvBalanceLine] = []
         if options.showCurrentBalance {
             let ids = Set(rows.map(\.accountId))
@@ -422,7 +424,7 @@ enum BookingExportBuilder {
                 purpose: PrintReportBuilder.displayPurpose(r, firstLineOnly: options.firstLineOnly),
                 category: r.category, note: r.note, tags: r.tagNames.joined(separator: ", "), amountCents: r.amountCents, currency: r.currency,
                 dayBalanceCents: dayBalance,
-                balanceCents: report.runningBalances[r.id])
+                balanceCents: report.runningBalances[r.id], parts: r.parts)
         }
         let columns = ExportCsvColumns(category: options.showCategory, note: options.showNote,
                                        dailyBalance: options.showDailyBalance,

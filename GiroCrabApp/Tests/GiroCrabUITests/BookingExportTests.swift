@@ -41,6 +41,32 @@ final class BookingExportTests: XCTestCase {
         XCTAssertTrue(day2.contains(";10000,00"))
     }
 
+    func testCSVSplitPartsKeepOrderAndOnlyLastCarriesBalances() {
+        var o = ExportOptions()
+        o.format = .csv
+        o.showCategory = true
+        o.showNote = true
+        o.showDailyBalance = true
+        o.showRunningBalance = true
+        var r = report()
+        let parts = [
+            BookingPart(categoryId: 1, categoryName: "Bargeld", categoryColorHex: "",
+                        categorySymbol: "", amountCents: -10_000, note: "=Bank"),
+            BookingPart(categoryId: 2, categoryName: "Lebensmittel", categoryColorHex: "",
+                        categorySymbol: "", amountCents: -5_000, note: "")
+        ]
+        r.rows = [PrintRow(id: 2, accountId: 10, accountName: "Giro", date: "2025-03-02",
+                           amountCents: -15_000, counterparty: "Markt", purpose: "Einkauf",
+                           note: "Woche", parts: parts)]
+        r.runningBalances = [2: 1_000_000]
+        let csv = BookingExportBuilder.csv(r, options: o)
+        let lines = csv.split(separator: "\r\n").dropFirst()
+        XCTAssertEqual(Array(lines), [
+            "2025-03-02;Giro;Markt;Einkauf;Bargeld;'=Bank;-100,00;EUR;;",
+            "2025-03-02;Giro;Markt;Einkauf;Lebensmittel;Woche;-50,00;EUR;10000,00;10000,00"
+        ])
+    }
+
     func testCSVWithoutBalancesOmitsColumns() {
         var o = ExportOptions()
         o.format = .csv

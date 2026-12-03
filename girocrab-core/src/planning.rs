@@ -1743,7 +1743,7 @@ mod tests {
             })
             .unwrap();
         assert_eq!(food_page.expense_cents, -1_000);
-        // fully split: not "ohne Kategorie", even though the booking's own category is set
+        // fully split: not "ohne Kategorie", even though it had a category before splitting
         let unc = v
             .list_transactions(BookingFilter {
                 uncategorized_only: true,
@@ -1776,7 +1776,8 @@ mod tests {
         assert!(csv.starts_with(
             "\u{FEFF}Datum;Konto;Name;IBAN;Verwendungszweck;Kategorie;Betrag;Währung;Tags\r\n"
         ));
-        assert!(csv.contains(";-30,00;"));
+        assert_eq!(csv.lines().count(), 2);
+        assert!(csv.contains(";Test-Spass2;-20,00;EUR;"));
         std::fs::remove_dir_all(dir).ok();
     }
 

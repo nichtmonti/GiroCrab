@@ -507,7 +507,7 @@ struct ExportSheet: View {
     /// category and direction filters so its closing balance matches the bank's.
     /// `withBalances`: the CSV „Saldo“ column (#577); the preview count needs none.
     private func loadBookings(accountIDs: [Int64], bookingIDs: Set<Int64>?, options: ExportOptions,
-                              withBalances: Bool = false) async throws -> (bookings: [Booking], balances: [Int64: Int64])? {
+                              withBalances: Bool = false) async throws -> (bookings: [Booking], balances: [Int64: Int64], partsFiltered: Bool)? {
         try await model.loadExportPage(
             accountIDs: accountIDs.isEmpty ? nil : accountIDs,
             period: period(for: options),
@@ -589,7 +589,7 @@ struct ExportSheet: View {
         report.logoDataURI = nil
         report = BookingExportBuilder.prepareStatement(report)
         let print = options.asPrintOptions
-        let needsDaily = options.format == .pdf || (options.showDailyBalance && !options.format.isCamt)
+        let needsDaily = options.format == .pdf || (options.showDailyBalance && options.format == .csv && !loaded.partsFiltered)
         if needsDaily, let earliest = report.rows.map(\.date).min() {
             let ids = Array(Set(report.rows.map(\.accountId))).sorted()
             guard let balances = try await model.loadDailyBalances(accountIds: ids, from: earliest) else {

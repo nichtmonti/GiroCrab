@@ -276,6 +276,14 @@ pub(crate) fn attach_split_categories(
     db: &rusqlite::Connection,
     bookings: &mut [Booking],
 ) -> Result<(), CoreError> {
+    attach_matching_split_parts(db, bookings, None)
+}
+
+fn attach_matching_split_parts(
+    db: &rusqlite::Connection,
+    bookings: &mut [Booking],
+    matching: Option<&HashSet<String>>,
+) -> Result<(), CoreError> {
     for chunk in bookings.chunks_mut(500) {
         let ids: Vec<String> = chunk
             .iter()
@@ -286,7 +294,7 @@ pub(crate) fn attach_split_categories(
             continue;
         }
         let mut st = db.prepare(&format!(
-            "SELECT sp.transaction_id, c.id, c.name, c.color_hex, c.sf_symbol, sp.amount_cents, sp.note
+            "SELECT sp.transaction_id, c.id, c.name, c.color_hex, c.sf_symbol, sp.amount_cents, sp.note, sp.uuid
                FROM transaction_splits sp
                LEFT JOIN categories c ON c.id = sp.category_id AND c.deleted_ms IS NULL
               WHERE sp.transaction_id IN ({}) ORDER BY sp.position, sp.id",
@@ -294,7 +302,12 @@ pub(crate) fn attach_split_categories(
         ))?;
         let mut parts: HashMap<i64, Vec<BookingPart>> = HashMap::new();
         let rows = st.query_map([], |r| {
-            Ok((
+            if let Some(matching) = matching
+                && !matching.contains(&r.get::<_, String>(7)?)
+            {
+                return Ok(None);
+            }
+            Ok(Some((
                 r.get::<_, i64>(0)?,
                 BookingPart {
                     category_id: r.get(1)?,
@@ -304,11 +317,12 @@ pub(crate) fn attach_split_categories(
                     amount_cents: r.get(5)?,
                     note: r.get(6)?,
                 },
-            ))
+            )))
         })?;
         for row in rows {
-            let (tx, part) = row?;
-            parts.entry(tx).or_default().push(part);
+            if let Some((tx, part)) = row? {
+                parts.entry(tx).or_default().push(part);
+            }
         }
         for b in chunk.iter_mut() {
             let Some(parts) = parts.remove(&b.id) else {
@@ -986,9 +1000,21 @@ impl Vault {
         &self,
         db: &rusqlite::Connection,
         filter: &BookingFilter,
-        mut visit: impl FnMut(&[(FlowKind, i64)], Booking),
+        visit: impl FnMut(&[(FlowKind, i64)], Booking),
     ) -> Result<(), CoreError> {
         let f = self.filter_sql(db, filter)?;
+        self.visit_bookings_matching(db, filter, &f, None, visit)
+    }
+
+    /// The same visit, optionally recording the exact parts that pass for CSV export.
+    fn visit_bookings_matching(
+        &self,
+        db: &rusqlite::Connection,
+        filter: &BookingFilter,
+        f: &FilterSql,
+        mut matching: Option<&mut HashSet<String>>,
+        mut visit: impl FnMut(&[(FlowKind, i64)], Booking),
+    ) -> Result<(), CoreError> {
         let sql = booking_select(&f.cte, &f.where_sql, &f.share_sql);
         let args = params_from_iter(f.args.iter().map(|b| b.as_ref()));
         let cached = self.cached_booking_classes(db);
@@ -999,10 +1025,11 @@ impl Vault {
         let finisher = self.booking_finisher(db)?;
         let mut split: Option<HashMap<i64, Vec<SplitPart>>> = None;
         if stored.is_none() {
-            split = Some(Self::split_parts(db, &f)?);
+            split = Some(Self::split_parts(db, f)?);
         }
         let mut stmt = db.prepare(&sql)?;
         let mut rows = stmt.query(args)?;
+        let mut kept = Vec::new();
         while let Some(row) = rows.next()? {
             let id: i64 = row.get(0)?;
             let class = cached.as_ref().and_then(|c| c.get(&id));
@@ -1010,25 +1037,29 @@ impl Vault {
                 continue;
             }
             let (share, mut t) = booking_from_row(row)?;
-            let parts: Option<Vec<(FlowKind, i64)>> = match stored.and_then(|c| c.get(&id)) {
+            let parts: Option<Vec<(&str, FlowKind, i64)>> = match stored.and_then(|c| c.get(&id)) {
                 Some(c) => (!c.parts.is_empty()).then(|| {
                     c.parts
                         .iter()
-                        .map(|&(_, flow, cents)| (flow, cents))
+                        .map(|(uuid, flow, cents)| (uuid.as_ref(), *flow, *cents))
                         .collect()
                 }),
                 None => {
                     // the parts take the booking before `finish`: their own amount and
                     // category (the class cache has their flows already)
                     if split.is_none() {
-                        split = Some(Self::split_parts(db, &f)?);
+                        split = Some(Self::split_parts(db, f)?);
                     }
                     split.as_ref().and_then(|s| s.get(&id)).map(|parts| {
                         parts
                             .iter()
                             .map(|p| {
                                 let flow = class.and_then(|c| c.part_flow(&p.uuid));
-                                (flow.unwrap_or_else(|| finisher.part_flow(&t, p)), p.share)
+                                (
+                                    p.uuid.as_str(),
+                                    flow.unwrap_or_else(|| finisher.part_flow(&t, p)),
+                                    p.share,
+                                )
                             })
                             .collect()
                     })
@@ -1042,10 +1073,15 @@ impl Vault {
                     }
                 }
                 Some(parts) => {
-                    let kept: Vec<(FlowKind, i64)> = parts
-                        .into_iter()
-                        .filter(|(flow, _)| keeps(filter, *flow, &t.merchant.key))
-                        .collect();
+                    kept.clear();
+                    for (uuid, flow, share) in parts {
+                        if keeps(filter, flow, &t.merchant.key) {
+                            kept.push((flow, share));
+                            if let Some(matches) = matching.as_deref_mut() {
+                                matches.insert(uuid.to_owned());
+                            }
+                        }
+                    }
                     if !kept.is_empty() {
                         visit(&kept, t);
                     }
@@ -2120,44 +2156,89 @@ impl Vault {
         Ok(())
     }
 
+    /// CSV source in list order, optionally restricted to marked bookings.
+    /// The export direction intersects the list filter. Paging is ignored, and balances
+    /// are only supplied when the filter describes whole bookings.
+    #[uniffi::method(default(booking_ids = None, direction = None))]
+    pub fn list_csv_bookings(
+        &self,
+        mut filter: BookingFilter,
+        booking_ids: Option<Vec<i64>>,
+        direction: Option<BookingDirection>,
+    ) -> Result<CsvBookings, CoreError> {
+        let parts_filtered = filter.category_id.is_some()
+            || filter.uncategorized_only
+            || filter.scope != BookingScope::All;
+        let mut source = CsvBookings {
+            bookings: Vec::new(),
+            running_balances: Vec::new(),
+            parts_filtered,
+        };
+        let ids = booking_ids.as_deref();
+        if ids.is_some_and(<[i64]>::is_empty) {
+            return Ok(source);
+        }
+        if let Some(direction) = direction.filter(|&d| d != BookingDirection::All) {
+            if filter.direction != BookingDirection::All && filter.direction != direction {
+                return Ok(source);
+            }
+            filter.direction = direction;
+        }
+        let db = self.db()?;
+        let mut sql = self.filter_sql(&db, &filter)?;
+        if let Some(ids) = ids {
+            let ids = sql_int_list(ids);
+            sql.where_sql.push_str(&format!(" AND t.id IN ({ids})"));
+            // Drive the split query from the same IDs on its first (CROSS JOIN) table.
+            sql.part_condition
+                .push_str(&format!(" AND sp.transaction_id IN ({ids})"));
+        }
+        let mut matching = parts_filtered.then(HashSet::new);
+        self.visit_bookings_matching(&db, &filter, &sql, matching.as_mut(), |_, booking| {
+            source.bookings.push(booking);
+        })?;
+        attach_tags(&db, &mut source.bookings)?;
+        attach_matching_split_parts(&db, &mut source.bookings, matching.as_ref())?;
+        if parts_filtered {
+            source
+                .bookings
+                .retain(|booking| booking.split_count == 0 || !booking.parts.is_empty());
+        }
+        if filter.with_balances && !parts_filtered {
+            source.running_balances =
+                super::balances::page_balances(&db, &filter.account_ids, &source.bookings)?.0;
+        }
+        Ok(source)
+    }
     /// Exports all bookings matching `filter` (its paging is ignored) as UTF-8 CSV
     /// with BOM, semicolon-separated, for Excel.
-    pub fn export_bookings_csv(&self, filter: BookingFilter) -> Result<String, CoreError> {
+    pub fn export_bookings_csv(&self, mut filter: BookingFilter) -> Result<String, CoreError> {
+        use crate::export::{ExportCsvRow, csv_amount, csv_field, csv_text};
+
+        filter.with_balances = false;
         let mut out = String::from(
             "\u{FEFF}Datum;Konto;Name;IBAN;Verwendungszweck;Kategorie;Betrag;Währung;Tags\r\n",
         );
-        // One pass: paging through `list_transactions` would finish the whole
-        // filter again for every page.
-        let db = self.db()?;
-        let mut bookings = self.collect_bookings(&db, &filter)?;
-        attach_tags(&db, &mut bookings)?;
-        attach_split_categories(&db, &mut bookings)?;
-        for b in &bookings {
-            let row = [
-                csv_field(&b.booking_date),
-                csv_text(&b.account_name),
-                csv_text(&b.counterparty),
-                csv_text(&b.counterparty_iban),
-                csv_text(&b.purpose),
-                csv_text(&b.category_path),
-                csv_amount(b.amount_cents),
-                csv_text(&b.currency),
-                csv_text(
-                    &b.tags
-                        .iter()
-                        .map(|t| t.name.as_str())
-                        .collect::<Vec<_>>()
-                        .join(", "),
-                ),
-            ];
-            out.push_str(&row.join(";"));
-            out.push_str("\r\n");
+        for booking in self.list_csv_bookings(filter, None, None)?.bookings {
+            ExportCsvRow::from(booking).write_lines(|r| {
+                let row = [
+                    csv_field(&r.date),
+                    csv_text(&r.account_name),
+                    csv_text(&r.counterparty),
+                    csv_text(&r.counterparty_iban),
+                    csv_text(&r.purpose),
+                    csv_text(&r.category),
+                    csv_amount(r.amount_cents),
+                    csv_text(&r.currency),
+                    csv_text(&r.tags),
+                ];
+                out.push_str(&row.join(";"));
+                out.push_str("\r\n");
+            });
         }
         Ok(out)
     }
 }
-
-use crate::export::{csv_amount, csv_field, csv_text};
 
 #[cfg(test)]
 mod paging_tests {
@@ -3450,6 +3531,155 @@ mod list_cache_tests {
         split(&v, &b, own, depot);
         // dollars never enter the euro fields, whole or in parts (#569)
         assert_eq!(month(&v), before);
+    }
+
+    #[test]
+    fn csv_exports_split_parts_in_order_and_applies_list_filters() {
+        let (v, _dir) = demo("split-csv");
+        let account = v
+            .create_offline_account("Kasse".into(), AccountKind::Cash, "EUR".into(), 0)
+            .unwrap();
+        let parent = category(&v, "Gemeinsam", None);
+        let groceries = v
+            .create_category(
+                "Lebensmittel".into(),
+                Some(parent),
+                String::new(),
+                String::new(),
+            )
+            .unwrap();
+        let depot = category(&v, "Depot", Some(CategoryRole::Investment));
+        let date = "2024-01-03".to_string();
+        let id = v
+            .save_manual_booking(
+                account,
+                None,
+                crate::offline::ManualBookingSetup {
+                    booking_date: date.clone(),
+                    amount_cents: -15_000,
+                    counterparty: "CSV Test".into(),
+                    purpose: String::new(),
+                    category_id: None,
+                    note: String::new(),
+                },
+            )
+            .unwrap();
+        let part = |category_id, amount_cents| TransactionSplitInput {
+            uuid: None,
+            category_id,
+            amount_cents,
+            note: String::new(),
+        };
+        v.set_transaction_splits(
+            id,
+            vec![
+                part(Some(depot), -10_000),
+                part(Some(groceries), -6_000),
+                part(None, 1_000),
+            ],
+        )
+        .unwrap();
+        let other_id = v
+            .save_manual_booking(
+                account,
+                None,
+                crate::offline::ManualBookingSetup {
+                    booking_date: date.clone(),
+                    amount_cents: 200,
+                    counterparty: "Rohtext".into(),
+                    purpose: String::new(),
+                    category_id: Some(groceries),
+                    note: String::new(),
+                },
+            )
+            .unwrap();
+        let all = BookingFilter {
+            account_ids: vec![account],
+            date_from: Some(date.clone()),
+            date_to: Some(date),
+            ..Default::default()
+        };
+        let csv_amounts = |filter| {
+            let csv = v.export_bookings_csv(filter).unwrap();
+            csv.lines()
+                .skip(1)
+                .filter(|line| line.contains(";CSV Test;"))
+                .map(|line| line.split(';').nth(6).unwrap().to_string())
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(csv_amounts(all.clone()), ["-100,00", "-60,00", "10,00"]);
+        assert_eq!(
+            csv_amounts(BookingFilter {
+                category_id: Some(parent),
+                include_subcategories: true,
+                ..all.clone()
+            }),
+            ["-60,00"]
+        );
+        assert_eq!(
+            csv_amounts(BookingFilter {
+                scope: BookingScope::Investments,
+                ..all.clone()
+            }),
+            ["-100,00"]
+        );
+        let filtered = BookingFilter {
+            category_id: Some(parent),
+            include_subcategories: true,
+            ..all.clone()
+        };
+        let selected = v
+            .list_csv_bookings(filtered.clone(), Some(vec![id, id]), None)
+            .unwrap();
+        assert_eq!(selected.bookings.len(), 1);
+        assert_eq!(selected.bookings[0].id, id);
+        assert_eq!(selected.bookings[0].parts[0].amount_cents, -6_000);
+        assert!(
+            v.list_csv_bookings(filtered.clone(), Some(vec![]), None)
+                .unwrap()
+                .bookings
+                .is_empty()
+        );
+        let expense_only = BookingFilter {
+            direction: BookingDirection::Expense,
+            ..filtered.clone()
+        };
+        assert!(
+            v.list_csv_bookings(
+                expense_only,
+                Some(vec![id, other_id]),
+                Some(BookingDirection::Income)
+            )
+            .unwrap()
+            .bookings
+            .is_empty()
+        );
+        let mut ordinary = v
+            .list_csv_bookings(
+                filtered,
+                Some(vec![id, other_id]),
+                Some(BookingDirection::Income),
+            )
+            .unwrap()
+            .bookings;
+        assert_eq!(ordinary.len(), 1);
+        assert_eq!(ordinary[0].id, other_id);
+        ordinary[0].merchant_name = "Anzeigename".into();
+        let csv = crate::export::export_selection_csv(ordinary);
+        assert!(csv.ends_with(";Anzeigename;;Lebensmittel;2,00\n"));
+
+        let uncategorized = BookingFilter {
+            uncategorized_only: true,
+            with_balances: true,
+            ..all
+        };
+        assert_eq!(csv_amounts(uncategorized.clone()), ["10,00"]);
+        let source = v.list_csv_bookings(uncategorized, None, None).unwrap();
+        assert_eq!(source.bookings[0].parts[0].amount_cents, 1_000);
+        assert!(source.parts_filtered && source.running_balances.is_empty());
+        let marked = crate::export::export_selection_csv(source.bookings);
+        assert_eq!(marked.lines().count(), 2);
+        assert!(marked.ends_with(";CSV Test;;;10,00\n"));
     }
 
     #[test]

@@ -417,6 +417,7 @@ pub fn export_rows(
             currency: b.currency.clone(),
             day_balance_cents: None,
             balance_cents: balances.get(&b.id).copied(),
+            parts: b.parts.clone(),
         })
         .collect()
 }

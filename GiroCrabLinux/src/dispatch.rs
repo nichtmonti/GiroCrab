@@ -2168,7 +2168,7 @@ vault_methods! {
     set_category_budget(category_id, budget_cents) set_category_role(category_id, role)
     list_transaction_splits(transaction_id)
     // --- import / export ---
-    export_bookings_csv(filter)
+    export_bookings_csv(filter) list_csv_bookings(filter, booking_ids, direction)
     // --- transfer ---
     suggest_recipients(query, limit) list_known_recipients(query) set_recipient_hidden(iban, hidden)
     list_transfer_templates() save_transfer_template(template) delete_transfer_template(id)
@@ -4847,7 +4847,15 @@ mod tests {
             "merchant_key": null, "direction": "All", "checked": null, "whole_days": true });
         let bookings =
             call("list_transactions", json!({ "filter": filter }))["transactions"].clone();
+        let source = call("list_csv_bookings", json!({ "filter": filter }));
+        assert_eq!(source["bookings"], bookings);
+        assert_eq!(source["parts_filtered"], false);
         let first = &bookings.as_array().unwrap()[0];
+        let marked = call(
+            "list_csv_bookings",
+            json!({ "filter": filter, "booking_ids": [first["id"]] }),
+        );
+        assert_eq!(marked["bookings"], json!([first]));
         let rows = json!([{ "date": first["booking_date"], "account_name": account["name"],
             "counterparty": "=SUMME(A1)", "purpose": "Miete; März", "category": "Wohnen",
             "note": "", "amount_cents": -123456, "currency": "EUR", "day_balance_cents": 50 }]);

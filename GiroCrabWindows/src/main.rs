@@ -363,6 +363,8 @@ struct State {
     transfer_rules: Vec<transfer_flow::RecipientRule>,
     /// What the sidebar selected; decides which bookings `reload` loads.
     target: Target,
+    /// Sidebar target that produced the rows currently on screen.
+    rows_target: Target,
     /// Amount range / direction (#357); applied by the core in `load_rows`, not in memory.
     amount: amount_filter::AmountFilter,
     /// Decoded merchant logos by candidate key (`logos::key`); lives for the session.
@@ -371,6 +373,19 @@ struct State {
     logos_requested: std::collections::HashSet<String>,
     /// Running/day balances of a one-account scope (#577); empty otherwise.
     balances: daily::Balances,
+}
+
+impl State {
+    fn marked_csv_selection(&self) -> (BookingFilter, Vec<i64>) {
+        let ids = self
+            .rows
+            .iter()
+            .filter(|row| self.marked.contains(&row.id))
+            .map(|row| row.id)
+            .collect();
+        // The displayed IDs already include the client-side and amount filters.
+        (nav::booking_filter(self.rows_target), ids)
+    }
 }
 
 /// One-booking edit run against the vault for the selected booking id.
@@ -909,11 +924,13 @@ fn commit_load(
     rows: Vec<Row>,
     balances: daily::Balances,
     cats: Vec<Category>,
+    target: Target,
     amount: amount_filter::AmountFilter,
 ) {
     let ids: std::collections::HashSet<i64> = rows.iter().map(|r| r.id).collect();
     st.marked.retain(|id| ids.contains(id));
     st.rows = rows;
+    st.rows_target = target;
     st.balances = balances;
     st.categories = cats;
     st.amount = amount;
@@ -1001,7 +1018,7 @@ fn reload_with(win: &MainWindow, vault: Arc<Vault>, amount: amount_filter::Amoun
                     // The tag list derives from the rows: keep the selected tag by name, not by index.
                     let tag_index = with_state(|st| {
                         let tag = st.filter.tag.clone();
-                        commit_load(st, rows, balances, cats, amount);
+                        commit_load(st, rows, balances, cats, target, amount);
                         amount_filter::tag_index(&tag_names(&st.rows), &tag)
                     });
                     win.set_tag_index(tag_index);
@@ -1827,6 +1844,7 @@ fn show(win: &MainWindow, vault: &Arc<Vault>, selected: Option<i64>) {
                 {
                     with_state(|st| {
                         st.rows = rows;
+                        st.rows_target = target;
                         st.balances = balances;
                         if missing {
                             st.reveal_limit = 0;
@@ -3502,43 +3520,62 @@ fn wire_batch_actions(win: &MainWindow, vault: Arc<Mutex<Option<Arc<Vault>>>>) {
         });
     }
     {
+        let handle = vault.clone();
         let weak = win.as_weak();
         win.on_batch_export(move || {
             let Some(win) = weak.upgrade() else { return };
-            // Privacy mode or a locked vault: nothing leaves the app.
             if privacy_on(&win) {
                 win.set_sync_status("Export im Privatmodus nicht möglich".into());
                 return;
             }
-            let q = |s: &str| format!("\"{}\"", s.replace('"', "\"\""));
-            let csv = with_state(|st| {
-                let mut out = String::from("Datum;Gegenpartei;Verwendungszweck;Kategorie;Betrag\n");
-                for r in st.rows.iter().filter(|r| st.marked.contains(&r.id)) {
-                    out.push_str(&format!(
-                        "{};{};{};{};{}\n",
-                        r.booking_date,
-                        q(&r.counterparty),
-                        q(&r.purpose),
-                        q(&r.category_name),
-                        format!("{:.2}", r.amount_cents as f64 / 100.0).replace('.', ",")
-                    ));
-                }
-                out
-            });
-            let base = std::env::var_os("USERPROFILE")
-                .or_else(|| std::env::var_os("HOME"))
-                .map(std::path::PathBuf::from)
-                .unwrap_or_else(std::env::temp_dir);
-            let dir = if base.join("Downloads").is_dir() {
-                base.join("Downloads")
-            } else {
-                base
+            let Some(vault) = handle.lock().unwrap().clone() else {
+                return;
             };
-            let path = dir.join("GiroCrab-Auswahl.csv");
-            match std::fs::write(&path, csv) {
-                Ok(()) => win.set_sync_status(format!("Exportiert: {}", path.display()).into()),
-                Err(e) => win.set_sync_status(format!("Export fehlgeschlagen: {e}").into()),
+            let (filter, marked) = with_state(|st| st.marked_csv_selection());
+            if marked.is_empty() {
+                return;
             }
+            let weak = win.as_weak();
+            std::thread::spawn(move || {
+                let count = marked.len();
+                let csv = vault
+                    .list_csv_bookings(filter, Some(marked), None)
+                    .map_err(|err| err.to_string())
+                    .and_then(|source| {
+                        if source.bookings.len() != count {
+                            return Err("Die Buchungsauswahl hat sich geändert.".to_string());
+                        }
+                        Ok(girocrab_core::export::export_selection_csv(source.bookings))
+                    });
+                let _ = weak.upgrade_in_event_loop(move |win| {
+                    if !is_current(&vault) || privacy_on(&win) {
+                        return;
+                    }
+                    let csv = match csv {
+                        Ok(csv) => csv,
+                        Err(err) => {
+                            win.set_sync_status(format!("Export fehlgeschlagen: {err}").into());
+                            return;
+                        }
+                    };
+                    let base = std::env::var_os("USERPROFILE")
+                        .or_else(|| std::env::var_os("HOME"))
+                        .map(std::path::PathBuf::from)
+                        .unwrap_or_else(std::env::temp_dir);
+                    let dir = if base.join("Downloads").is_dir() {
+                        base.join("Downloads")
+                    } else {
+                        base
+                    };
+                    let path = dir.join("GiroCrab-Auswahl.csv");
+                    match std::fs::write(&path, csv) {
+                        Ok(()) => {
+                            win.set_sync_status(format!("Exportiert: {}", path.display()).into())
+                        }
+                        Err(e) => win.set_sync_status(format!("Export fehlgeschlagen: {e}").into()),
+                    }
+                });
+            });
         });
     }
     depot_export_ui::wire(win, vault.clone());
@@ -3932,9 +3969,14 @@ mod tests {
         let mut st = State::default();
         st.marked.extend([kept, i64::MIN]);
         let income = amount_filter::AmountFilter::parse("", "", 1).unwrap();
-        commit_load(&mut st, rows, balances, vec![], income);
+        commit_load(&mut st, rows, balances, vec![], Target::AllAccounts, income);
         assert_eq!(st.amount, income);
         assert_eq!(st.marked, std::collections::HashSet::from([kept]));
+        // A sidebar change sets the target before the replacement rows arrive.
+        st.target = Target::Category(42);
+        let (filter, marked) = st.marked_csv_selection();
+        assert_eq!(filter.category_id, None);
+        assert_eq!(marked, vec![kept]);
         let _ = std::fs::remove_file(&path);
     }
 
