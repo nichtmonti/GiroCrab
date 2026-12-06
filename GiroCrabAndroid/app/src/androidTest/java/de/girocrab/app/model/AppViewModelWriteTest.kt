@@ -308,7 +308,7 @@ class AppViewModelWriteTest {
         val vault = RecordingVault()
         val choices = listOf(
             CategoryRoleChoice(role = null, label = "Standard (Konsum)", selected = true),
-            CategoryRoleChoice(role = CategoryRole.Income, label = "Einkommen (noch ohne Wirkung)", selected = false),
+            CategoryRoleChoice(role = CategoryRole.Income, label = "Einkommen", selected = false),
         )
         vault.roleChoices = choices
         val category = Category(id = "7", name = "Wohnen", inheritedRole = CategoryRole.Consumption)

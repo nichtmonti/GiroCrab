@@ -161,12 +161,14 @@ enum HelpCatalog {
 
                 **Rolle in Auswertungen:** Per Rechtsklick auf eine Kategorie › *Rolle in Auswertungen* legst du fest, wie ihre Buchungen in Summen und Diagrammen zählen. Unterkategorien übernehmen die Wahl der Kategorie darüber, solange sie keine eigene bekommen.
 
-                - *Konsum* – zählt als Ausgabe (Standard)
+                - *Konsum* – zählt als Ausgabe (Standard); Geld, das hereinkommt, ist eine Erstattung und senkt die Ausgaben
+                - *Einkommen* – zählt als Einnahme; Geld, das hinausgeht, senkt die Einnahmen
+                - *Gehalt* – wie Einkommen, und Geld, das hereinkommt, zählt als Gehalt (außer bei Buchungen mit „Gehalt / Rente: Nein“)
                 - *Investment* – Sparen und Anlegen
                 - *Darlehen* – Zahlungen für Kredite und Darlehen
                 - *Neutral* – weder Einnahme noch Ausgabe, z. B. weitergereichtes Geld oder Kautionen
 
-                *Einkommen* und *Gehalt* lassen sich schon wählen, wirken sich aber noch nicht aus.
+                Buchungen ohne Kategorie zählen nach der Richtung des Geldes: was hereinkommt als Einnahme, was hinausgeht als Ausgabe.
 
                 **Regeln** (*Konten › Regeln …*, ⌥⌘K) ordnen Buchungen automatisch zu. Ein Ausdruck kombiniert Felder und Beträge:
 
@@ -191,12 +193,14 @@ enum HelpCatalog {
 
                 **Role in analytics:** Right-click a category › *Role in analytics* to choose how its bookings count in totals and charts. Subcategories follow the category above them unless they get a choice of their own.
 
-                - *Spending* – counts as an expense (default)
+                - *Spending* – counts as an expense (default); money coming in is a refund and lowers the expenses
+                - *Income* – counts as income; money going out lowers the income
+                - *Salary* – like income, and money coming in counts as salary (except bookings set to "Salary / Pension: No")
                 - *Investment* – saving and investing
                 - *Loan* – payments on loans
                 - *Neutral* – neither income nor expense, e.g. money passed on or deposits
 
-                *Income* and *Salary* can already be chosen but have no effect yet.
+                Bookings without a category count by the direction of the money: money in as income, money out as an expense.
 
                 **Rules** (*Accounts › Rules …*, ⌥⌘K) assign bookings automatically. An expression combines fields and amounts:
 

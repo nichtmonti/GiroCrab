@@ -15,8 +15,11 @@ Funktionsumfang der Oberfläche.
 - **Rolle in Auswertungen:** Das Kontextmenü einer Kategorie hat das Untermenü **„Rolle in
   Auswertungen“** mit „Wie übergeordnete Kategorie (aktuell: …)“, bei Hauptkategorien „Standard (…)“,
   und den Rollen Konsum, Einkommen, Gehalt, Investment, Darlehen und Neutral. Die Liste kommt aus dem
-  Kern; Einkommen und Gehalt tragen dort den Zusatz „(noch ohne Wirkung)“. „Duplizieren“ übernimmt
-  eine gesetzte Rolle in die Kopie.
+  Kern. „Duplizieren“ übernimmt eine gesetzte Rolle in die Kopie.
+- **Einkommen und Gehalt beeinflussen die Auswertungen:** Geld, das in eine Konsum-Kategorie fließt, ist eine Erstattung
+  und senkt die Ausgaben; Geld aus einer Einkommens- oder Gehalts-Kategorie senkt die Einnahmen;
+  Geld in eine Gehalts-Kategorie zählt als Gehalt. Beim Update bekommen Kategorien, die bisher mehr
+  eingenommen als ausgegeben haben, die Rolle Einkommen (Kern, ADR 0003).
 
 ### Seitenleiste wie in der Mac-App 0.8.6
 - **Kontoeinstellungen (#981):** Das Kontextmenü eines Kontos hat statt „Konto bearbeiten …“,

@@ -464,7 +464,7 @@ mod tests {
             category_role_choices(Some(CategoryRole::Neutral), CategoryRole::Consumption, true);
         assert_eq!(role_change(&chosen, 0), Some(None));
         assert_eq!(role_change(&chosen, neutral), None);
-        // a main category; Income still writes although it has no effect yet
+        // a main category: picking Income writes it
         let main = category_role_choices(None, CategoryRole::Consumption, false);
         let income = main
             .iter()

@@ -51,8 +51,10 @@ Die Schaltfläche zum Bearbeiten der Zuordnung bleibt erhalten.
 Die Zuordnung verändert weder Bankbuchungen noch Splits, Kategorien, Kontostände
 oder Auswertungen: Sie dokumentiert nur, welche Erstattung zu welcher Buchung gehört.
 Soll eine Erstattung eine Ausgabe in den Auswertungen ausgleichen, ordnet man ihr
-dieselbe Kategorie zu oder schaltet in den Einstellungen unter „Auswertungen“
-„Erstattungen mit der Ursprungsbuchung verrechnen“ ein. Dann zählt die Erstattung
+dieselbe Kategorie zu: Geld, das in eine Kategorie mit der Rolle Konsum fließt, ist eine
+Erstattung und senkt die Ausgaben, in der Kategorie wie in Einnahmen und Ausgaben
+([ADR 0003](adr/0003-category-roles.md)). Oder man schaltet in den Einstellungen unter
+„Auswertungen“ „Erstattungen mit der Ursprungsbuchung verrechnen“ ein. Dann zählt die Erstattung
 nicht als Einnahme und die Ursprungsbuchung nur mit dem behaltenen Betrag (Summen,
 Budgets, Kennzahlen, Cashflow, Dashboard, Tag-Summen), auch rückwirkend in deren
 Monat. Verrechnet wird nur, wenn beide Buchungen im betrachteten Kontoumfang liegen:

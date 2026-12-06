@@ -399,6 +399,8 @@ pub(super) struct BookingFinisher {
     language: crate::i18n::Lang,
     /// Effective role per category and whether it was chosen in GiroCrab (`Vault::category_roles`).
     category_roles: HashMap<i64, (CategoryRole, bool)>,
+    /// Split bookings with a part paid into a Salary category (ADR 0003 rule 3).
+    salary_parts: HashSet<i64>,
     paths: HashMap<i64, (String, String, String, String)>,
     salary_ibans: HashSet<String>,
     overrides: HashMap<String, String>,
@@ -421,6 +423,24 @@ impl BookingFinisher {
     ) -> Result<Self, CoreError> {
         let paths = Vault::category_paths(db)?;
         let category_roles = Vault::category_roles(db)?;
+        let salary_parts: HashSet<i64> = {
+            let mut st = db.prepare(
+                "SELECT transaction_id, category_id FROM transaction_splits
+                  WHERE amount_cents > 0 AND category_id IS NOT NULL",
+            )?;
+            let rows = st.query_map([], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, i64>(1)?)))?;
+            let mut ids = HashSet::new();
+            for row in rows {
+                let (id, category) = row?;
+                if matches!(
+                    category_roles.get(&category),
+                    Some((CategoryRole::Salary, _))
+                ) {
+                    ids.insert(id);
+                }
+            }
+            ids
+        };
         let loan_links = crate::loans::link_map(db)?;
         let part_loan_links = crate::loans::part_link_map(db)?;
         let salary_ibans = crate::salary::marked_salary_ibans(db)?;
@@ -448,6 +468,7 @@ impl BookingFinisher {
             refunds,
             language: crate::i18n::current(),
             category_roles,
+            salary_parts,
             paths,
             salary_ibans,
             overrides,
@@ -524,24 +545,25 @@ impl BookingFinisher {
             self.paypal_accounts.contains(&t.account_id),
             category_role,
         );
-        t.is_salary = crate::salary::is_salary(t, &self.salary_ibans);
-        // A salary stays income although its booking text names a transfer
-        // (comdirect: "Übertrag / Überweisung"); a transfer category still wins.
-        if t.is_salary && t.flow == FlowKind::Transfer {
+        // money into a Salary category, also a part of a split booking, is salary, unless the
+        // booking is marked as not salary (ADR 0003 rule 3)
+        let into_salary = t.amount_cents > 0
+            && (category_role == Some(CategoryRole::Salary) || self.salary_parts.contains(&t.id));
+        t.is_salary = crate::salary::is_salary(t, &self.salary_ibans)
+            || (into_salary && t.salary_flag.is_none());
+        // A salary without a category stays income although its booking text names a transfer
+        // (comdirect: "Übertrag / Überweisung"); with a category its role decides below.
+        if t.is_salary && t.flow == FlowKind::Transfer && t.category_id.is_none() {
             t.flow = FlowKind::Income;
             t.transfer_reason = None;
         }
         // An explicit category also beats the transfer wording of the booking
         // text: MoneyMoney types internal transfers "Umbuchung" (Issue #94), so
         // a categorised credit ("Sonstige Einnahmen") on the child's account
-        // must stay income instead of silently dropping out of the Einnahmen
-        // KPI. Uncategorised bookings keep the wording heuristic.
+        // must not silently drop out of the figures; its role decides as for any
+        // other booking (ADR 0003 rule 4). Uncategorised bookings keep the wording heuristic.
         if t.flow == FlowKind::Transfer && t.category_id.is_some() && !transfer_category {
-            t.flow = if t.amount_cents > 0 {
-                FlowKind::Income
-            } else {
-                FlowKind::Consumption
-            };
+            t.flow = crate::merchants::flow_by_role(category_role, t.amount_cents);
             t.transfer_reason = None;
         }
         // MoneyMoney imports can retain their category names without a built-in
@@ -549,14 +571,14 @@ impl BookingFinisher {
         // rather than treating every custom savings category as an investment.
         // This runs on reads, so previously imported bookings are covered too.
         // A role chosen in GiroCrab (#931) wins over the name.
+        // Only flows the role and direction decided: a sale in a Consumption category is
+        // no refund.
+        let by_role = matches!(t.flow, FlowKind::Income | FlowKind::Consumption);
         if !transfer_category
             && !role_chosen
-            && ((t.amount_cents < 0
-                && t.flow == FlowKind::Consumption
-                && is_imported_security_purchase_category(&t.category_path))
-                || (t.amount_cents > 0
-                    && t.flow == FlowKind::Income
-                    && is_security_sale_category(&t.category_path)))
+            && by_role
+            && ((t.amount_cents < 0 && is_imported_security_purchase_category(&t.category_path))
+                || (t.amount_cents > 0 && is_security_sale_category(&t.category_path)))
         {
             t.flow = FlowKind::Investment;
             t.transfer_reason = None;
@@ -3191,6 +3213,12 @@ mod own_transfer_tests {
         (dir, v, ids)
     }
 
+    /// Income roles as the update or an import gives them (#931): earning categories
+    /// without a role become `Income`.
+    fn seed_income(v: &Vault) {
+        Vault::seed_income_roles(&v.db().unwrap(), None).unwrap();
+    }
+
     fn flow_of(v: &Vault, id: i64) -> FlowKind {
         v.list_transactions(BookingFilter::default())
             .unwrap()
@@ -3372,6 +3400,7 @@ mod own_transfer_tests {
             ("Depot", 20_00, "Dividende", Some("Einnahmen/Dividenden")),
             ("Bank", 5_00, "Zinsen", Some("Einnahmen/Zinsen")),
         ]);
+        seed_income(&v);
         assert_eq!(flow_of(&v, ids[0]), FlowKind::Investment);
         assert_eq!(flow_of(&v, ids[1]), FlowKind::Investment);
         assert_eq!(flow_of(&v, ids[2]), FlowKind::Income);
@@ -3473,10 +3502,226 @@ mod own_transfer_tests {
         );
     }
 
+    fn set_role(v: &Vault, name: &str, role: CategoryRole) {
+        let id = v
+            .list_categories(None, None)
+            .unwrap()
+            .into_iter()
+            .find(|c| c.name == name)
+            .unwrap()
+            .id;
+        v.set_category_role(id, Some(role)).unwrap();
+    }
+
+    /// ADR 0003 rule 1: money into a Consumption category is a refund and lowers the
+    /// spending; money without a category stays income.
+    #[test]
+    fn refund_into_a_consumption_category_lowers_spending() {
+        let (_d, v, ids) = vault_with(&[
+            ("Shop", -100_00, "Kauf", Some("Haushalt")),
+            ("Shop", 30_00, "Gutschrift", Some("Haushalt")),
+            ("Firma", 50_00, "Honorar", None),
+        ]);
+        // from a stranger, not the own account `vault_with` gives every booking
+        v.db()
+            .unwrap()
+            .execute(
+                "UPDATE transactions SET counterparty_iban = '' WHERE id = ?1",
+                [ids[2]],
+            )
+            .unwrap();
+        assert_eq!(flow_of(&v, ids[1]), FlowKind::Consumption);
+        assert_eq!(flow_of(&v, ids[2]), FlowKind::Income);
+        let page = v.list_transactions(BookingFilter::default()).unwrap();
+        assert_eq!((page.income_cents, page.expense_cents), (50_00, -70_00));
+        let f = v.selection_flow(vec![], None, None).unwrap();
+        assert_eq!(f.income_cents, 50_00);
+    }
+
+    /// ADR 0003 rule 2: money out of an Income or Salary category lowers the income;
+    /// rule 4: the role beats the transfer wording of the booking text.
+    #[test]
+    fn money_out_of_an_income_category_lowers_income() {
+        for role in [CategoryRole::Income, CategoryRole::Salary] {
+            let (_d, v, ids) = vault_with(&[
+                ("Kunde", 1000_00, "Honorar", Some("Nebenjob")),
+                ("Kunde", -200_00, "Rückzahlung", Some("Nebenjob")),
+                ("Kunde", -50_00, "Gutschrift storniert", Some("Nebenjob")),
+            ]);
+            set_role(&v, "Nebenjob", role);
+            v.db()
+                .unwrap()
+                .execute(
+                    "UPDATE transactions SET booking_text = 'Umbuchung' WHERE id = ?1",
+                    [ids[2]],
+                )
+                .unwrap();
+            for id in &ids {
+                assert_eq!(flow_of(&v, *id), FlowKind::Income, "{role:?}");
+            }
+            let page = v.list_transactions(BookingFilter::default()).unwrap();
+            assert_eq!((page.income_cents, page.expense_cents), (750_00, 0));
+        }
+    }
+
+    /// ADR 0003 rule 3: money into a Salary category is salary, unless the booking is
+    /// marked as not salary; money out of it is no salary.
+    #[test]
+    fn salary_category_marks_its_inflows_as_salary() {
+        let (_d, v, ids) = vault_with(&[
+            ("Arbeitgeber", 3000_00, "Abrechnung 11", Some("Lohn")),
+            (
+                "Arbeitgeber",
+                100_00,
+                "Abrechnung 11 Nachzahlung",
+                Some("Lohn"),
+            ),
+            (
+                "Arbeitgeber",
+                -40_00,
+                "Abrechnung 11 Korrektur",
+                Some("Lohn"),
+            ),
+            ("Arbeitgeber", 200_00, "Abrechnung 11", Some("Sonstiges")),
+        ]);
+        let is_salary = |id: i64| {
+            v.list_transactions(BookingFilter::default())
+                .unwrap()
+                .transactions
+                .into_iter()
+                .find(|b| b.id == id)
+                .unwrap()
+                .is_salary
+        };
+        assert!(!is_salary(ids[0]));
+        set_role(&v, "Lohn", CategoryRole::Salary);
+        v.set_booking_salary_flag(ids[1], Some(false)).unwrap();
+        assert!(is_salary(ids[0]));
+        assert!(!is_salary(ids[1]));
+        assert_eq!(flow_of(&v, ids[1]), FlowKind::Income);
+        assert!(!is_salary(ids[2]));
+        assert!(!is_salary(ids[3]));
+    }
+
+    /// A salary with transfer wording follows the role of its category (ADR 0003 rule 1):
+    /// income in a Salary category, a refund in a Consumption one, a transfer in a Neutral
+    /// one; it stays salary in all three. Without a category it stays income.
+    #[test]
+    fn salary_with_transfer_wording_follows_its_category() {
+        let (_d, v, ids) = vault_with(&[
+            ("Arbeitgeber", 3000_00, "Lohn 11", Some("Lohn")),
+            ("Arbeitgeber", 3000_00, "Lohn 11", Some("Haushalt")),
+            ("Arbeitgeber", 3000_00, "Lohn 11", Some("Durchlauf")),
+            ("Arbeitgeber", 3000_00, "Lohn 11", None),
+        ]);
+        set_role(&v, "Lohn", CategoryRole::Salary);
+        set_role(&v, "Durchlauf", CategoryRole::Neutral);
+        let db = v.db().unwrap();
+        db.execute(
+            "UPDATE transactions SET booking_text = 'Übertrag / Überweisung', counterparty_iban = ''",
+            [],
+        )
+        .unwrap();
+        drop(db);
+        let page = v.list_transactions(BookingFilter::default()).unwrap();
+        let booking = |id: i64| page.transactions.iter().find(|b| b.id == id).unwrap();
+        let flows: Vec<FlowKind> = ids.iter().map(|id| booking(*id).flow).collect();
+        assert_eq!(
+            flows,
+            [
+                FlowKind::Income,
+                FlowKind::Consumption,
+                FlowKind::Transfer,
+                FlowKind::Income
+            ]
+        );
+        assert!(ids.iter().all(|id| booking(*id).is_salary));
+    }
+
+    /// A split booking with a part paid into a Salary category is salary.
+    #[test]
+    fn split_part_into_a_salary_category_is_salary() {
+        let (_d, v, ids) = vault_with(&[("Arbeitgeber", 3000_00, "Abrechnung 11", None)]);
+        let cat = |name: &str| {
+            v.create_category(name.into(), None, "tag".into(), "".into())
+                .unwrap()
+        };
+        let (pay, bonus) = (cat("Lohn"), cat("Bonus"));
+        v.set_category_role(pay, Some(CategoryRole::Salary))
+            .unwrap();
+        let part = |category, amount_cents| crate::models::TransactionSplitInput {
+            uuid: None,
+            category_id: Some(category),
+            amount_cents,
+            note: String::new(),
+        };
+        v.set_transaction_splits(ids[0], vec![part(pay, 2500_00), part(bonus, 500_00)])
+            .unwrap();
+        let is_salary = || {
+            v.list_transactions(BookingFilter::default())
+                .unwrap()
+                .transactions[0]
+                .is_salary
+        };
+        assert!(is_salary());
+        v.set_booking_salary_flag(ids[0], Some(false)).unwrap();
+        assert!(!is_salary());
+        // money out on the whole is no salary, although one part goes into the Salary category
+        v.set_booking_salary_flag(ids[0], None).unwrap();
+        v.db()
+            .unwrap()
+            .execute(
+                "UPDATE transactions SET amount_cents = -1000_00 WHERE id = ?1",
+                [ids[0]],
+            )
+            .unwrap();
+        v.set_transaction_splits(ids[0], vec![part(pay, 200_00), part(bonus, -1200_00)])
+            .unwrap();
+        assert!(!is_salary());
+    }
+
+    /// A sale in a category that counts as consumption stays an investment, not a refund.
+    #[test]
+    fn security_sale_in_a_consumption_category_stays_an_investment() {
+        let (_d, v, ids) = vault_with(&[(
+            "Unbekanntes Wertpapier",
+            100_00,
+            "Verkauf",
+            Some("Anlage/Wertpapierverkäufe"),
+        )]);
+        assert_eq!(flow_of(&v, ids[0]), FlowKind::Investment);
+        let page = v.list_transactions(BookingFilter::default()).unwrap();
+        assert_eq!(page.expense_cents, 0);
+    }
+
+    /// The rules apply to each part of a split booking.
+    #[test]
+    fn split_parts_follow_their_category_role() {
+        let (_d, v, ids) = vault_with(&[("Shop", -50_00, "Sammelbuchung", None)]);
+        let cat = |name: &str| {
+            v.create_category(name.into(), None, "tag".into(), "".into())
+                .unwrap()
+        };
+        let (home, side) = (cat("Haushalt"), cat("Nebenjob"));
+        v.set_category_role(side, Some(CategoryRole::Income))
+            .unwrap();
+        let part = |category, amount_cents| crate::models::TransactionSplitInput {
+            uuid: None,
+            category_id: Some(category),
+            amount_cents,
+            note: String::new(),
+        };
+        v.set_transaction_splits(ids[0], vec![part(home, 20_00), part(side, -70_00)])
+            .unwrap();
+        let page = v.list_transactions(BookingFilter::default()).unwrap();
+        assert_eq!((page.income_cents, page.expense_cents), (-70_00, 20_00));
+    }
+
     #[test]
     fn explicit_non_transfer_category_keeps_its_flow() {
         let (_d, v, ids) =
             vault_with(&[("Papa", 500_00, "Taschengeld", Some("Sonstige Einnahmen"))]);
+        seed_income(&v);
         assert_eq!(flow_of(&v, ids[0]), FlowKind::Income);
         assert_eq!(transfer_reason_of(&v, ids[0]), None);
         let f = v.selection_flow(vec![], None, None).unwrap();
@@ -3496,6 +3741,7 @@ mod own_transfer_tests {
             ("Mama", 500_00, "Taschengeld", Some("Einnahmen/Sonstiges")),
             ("Papa", -40_00, "Miete", Some("Wohnen")),
         ]);
+        seed_income(&v);
         v.db()
             .unwrap()
             .execute(
@@ -3666,6 +3912,9 @@ mod own_transfer_tests {
     #[test]
     fn custom_transfer_name_has_no_builtin_role() {
         let (_d, v, ids) = vault_with(&[("Papa", 500_00, "x", Some("Umbuchungen"))]);
+        // not Neutral: a refund while it counts as consumption, income once it has that role
+        assert_eq!(flow_of(&v, ids[0]), FlowKind::Consumption);
+        seed_income(&v);
         assert_eq!(flow_of(&v, ids[0]), FlowKind::Income);
     }
 
@@ -3682,6 +3931,7 @@ mod own_transfer_tests {
             ),
             ("UHB Software", 4254_94, "LOHN / GEHALT 09/26 EREF:", None),
         ]);
+        seed_income(&v);
         v.db()
             .unwrap()
             .execute_batch(

@@ -146,8 +146,8 @@ enum class CategoryRole { Consumption, Income, Salary, Investment, Loan, Neutral
 
 /**
  * Ein Eintrag der Rollenauswahl, so wie der Kern ihn beschriftet (`category_role_choices`, #931).
- * [label] wird unverändert angezeigt — auch „(noch ohne Wirkung)" und der Name der Rolle, von der
- * geerbt wird, stehen dort schon drin. Ein zweiter Textbau in Kotlin würde davon abweichen.
+ * [label] wird unverändert angezeigt — auch der Name der Rolle, von der geerbt wird, steht dort
+ * schon drin. Ein zweiter Textbau in Kotlin würde davon abweichen.
  */
 data class CategoryRoleChoice(
     val role: CategoryRole?,

@@ -61,8 +61,8 @@ class NativeVaultCategoryRoleTest {
             assertEquals("genau eine Wahl ist die aktuelle", 1, choices.count { it.selected })
             assertTrue("der Kern beschriftet selbst", choices.all { it.label.isNotBlank() })
             assertTrue(
-                "Einkommen und Gehalt sagen, dass sie noch nichts bewirken",
-                choices.any { it.label.contains("noch ohne Wirkung") },
+                "die sechs Rollen tragen ihren Namen ohne Zusatz",
+                choices.filter { it.role != null }.none { it.label.contains("(") },
             )
 
             val id = coreId(category.id)

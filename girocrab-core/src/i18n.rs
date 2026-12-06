@@ -2633,7 +2633,6 @@ fn english(de: &str) -> Option<&'static str> {
         "Neutral" => "Neutral",
         "Wie übergeordnete Kategorie (aktuell: {0})" => "Same as parent category (currently: {0})",
         "Standard ({0})" => "Default ({0})",
-        "{0} (noch ohne Wirkung)" => "{0} (no effect yet)",
         _ => return None,
     })
 }

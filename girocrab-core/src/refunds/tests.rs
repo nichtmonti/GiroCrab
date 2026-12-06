@@ -4459,10 +4459,11 @@ mod stats_netting {
                 .category_history(l.shop, Vec::new(), None, None)
                 .unwrap();
         assert_eq!(history[0].cents, -7_000);
-        // the KPI tiles: the refund no longer counts, the purchase only with what was kept
+        // the KPI tiles: a refund in a Consumption category already lowers the spending
+        // (ADR 0003 rule 1); netting moves it onto the purchase without counting it twice
         let after = flow(&l);
-        assert_ne!(before, after);
-        assert_eq!(after.0 + after.1, -7_000);
+        assert_eq!(before, (0, -7_000));
+        assert_eq!(after, before);
         // the bookings themselves keep their amounts
         let page = l.f.v.list_transactions(BookingFilter::default()).unwrap();
         let amount = |id| {
