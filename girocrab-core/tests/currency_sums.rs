@@ -933,18 +933,15 @@ fn non_eur_bookings_leave_every_euro_sum_unchanged() {
         // KPI other-currency flows:
         // - invested: 100_00 (Sparplan) + 30_00 (split part) + 3_00 (Round up) = 133_00
         // - consumption: 45_00 (shop) + 300_00 (loan text) + 3*19_99 + 2*29_99 + 50_00 (split)
-        //                + (60_00 - 20_00 if net_refunds else 60_00)
-        // - income: 250_00 (salary) + (0 if net_refunds else 20_00 refund)
+        //                + 60_00 - 20_00: the refund sits in a Consumption category, so it lowers the
+        //                spending also without netting (ADR 0003 rule 1)
+        // - income: 250_00 (salary)
         let recurring_usd = 3 * 19_99 + 2 * 29_99;
         let expected_usd_flow = CurrencyFlow {
             currency: "USD".into(),
-            consumption_cents: 45_00
-                + 300_00
-                + recurring_usd
-                + 50_00
-                + if net_refunds { 40_00 } else { 60_00 },
+            consumption_cents: 45_00 + 300_00 + recurring_usd + 50_00 + 40_00,
             invested_cents: 133_00,
-            income_cents: 250_00 + if net_refunds { 0 } else { 20_00 },
+            income_cents: 250_00,
         };
         let cflow = |rows: Vec<CurrencyFlow>| -> Vec<(String, i64, i64, i64)> {
             rows.into_iter()
@@ -992,11 +989,12 @@ fn non_eur_bookings_leave_every_euro_sum_unchanged() {
             .iter()
             .find(|t| t["currency"] == "USD")
             .expect("summary totals contains USD");
-        // Local API `summary` always uses stored (un-netted) amounts.
-        assert_eq!(usd_total["income_cents"].as_i64(), Some(270_00));
+        // Local API `summary` always uses stored (un-netted) amounts; the refund in a
+        // Consumption category counts against the spending (ADR 0003 rule 1).
+        assert_eq!(usd_total["income_cents"].as_i64(), Some(250_00));
         assert_eq!(
             usd_total["expense_cents"].as_i64(),
-            Some(45_00 + 100_00 + 3_00 + 300_00 + recurring_usd + 80_00 + 60_00)
+            Some(45_00 + 100_00 + 3_00 + 300_00 + recurring_usd + 80_00 + 60_00 - 20_00)
         );
         let usd_cat_net = |cid: i64| -> Option<i64> {
             summary["by_category"]
