@@ -168,7 +168,7 @@ enum HelpCatalog {
                 - *Darlehen* – Zahlungen für Kredite und Darlehen
                 - *Neutral* – weder Einnahme noch Ausgabe, z. B. weitergereichtes Geld oder Kautionen
 
-                Buchungen ohne Kategorie zählen nach der Richtung des Geldes: was hereinkommt als Einnahme, was hinausgeht als Ausgabe.
+                Buchungen ohne Kategorie zählen nach der Richtung des Geldes: was hereinkommt als Einnahme, was hinausgeht als Ausgabe. Ausgenommen ist, was GiroCrab anders erkennt, etwa als *Umbuchung* zwischen eigenen Konten, als *Investment* oder als *Perk*.
 
                 **Regeln** (*Konten › Regeln …*, ⌥⌘K) ordnen Buchungen automatisch zu. Ein Ausdruck kombiniert Felder und Beträge:
 
@@ -200,7 +200,7 @@ enum HelpCatalog {
                 - *Loan* – payments on loans
                 - *Neutral* – neither income nor expense, e.g. money passed on or deposits
 
-                Bookings without a category count by the direction of the money: money in as income, money out as an expense.
+                Bookings without a category count by the direction of the money: money in as income, money out as an expense. Except what GiroCrab recognises otherwise, such as an *internal transfer* between your own accounts, an *investment* or a *perk*.
 
                 **Rules** (*Accounts › Rules …*, ⌥⌘K) assign bookings automatically. An expression combines fields and amounts:
 
