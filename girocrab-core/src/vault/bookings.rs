@@ -3337,10 +3337,26 @@ mod paging_tests {
             ids(&search("Nashornkategorie Leopardenbuchung")),
             vec![split]
         );
+        // all terms must hit the same booking: one in each of two bookings finds neither
+        assert_eq!(
+            search("Flusspferdkategorie Leopardenbuchung").total_count,
+            0
+        );
         // an unsplit booking keeps matching by its own category and note
         assert_eq!(ids(&search("flusspferdkategorie")), vec![plain]);
         assert_eq!(ids(&search("gepardbuchung")), vec![plain]);
         assert_eq!(search("zebrapinguin").total_count, 0);
+        // a part still naming a category that is deleted (merged from another device
+        // after the deletion): the name finds nothing any more, the part's note still does
+        v.db()
+            .unwrap()
+            .execute(
+                "UPDATE categories SET deleted_ms = 1 WHERE id = ?1",
+                [cat_split],
+            )
+            .unwrap();
+        assert_eq!(search("nashornkategorie").total_count, 0);
+        assert_eq!(ids(&search("leopardenbuchung")), vec![split]);
         let _ = std::fs::remove_file(p);
     }
 
