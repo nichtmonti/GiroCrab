@@ -514,7 +514,9 @@ impl BookingFinisher {
             .is_some_and(|v| v.iter().any(|(_, loan)| !visible.contains(loan)))
     }
 
-    fn finish_with(&self, t: &mut Booking, visible: Option<&[i64]>, loans: bool) {
+    /// `whole`: `t` is a whole booking, not one part of a split booking (`part_flow`); only a
+    /// whole booking takes its loan link and the salary of its parts.
+    fn finish_with(&self, t: &mut Booking, visible: Option<&[i64]>, whole: bool) {
         // like loan links: with `visible` accounts only links between visible bookings count,
         // so a refund on a hidden account never shows on a visible booking (CodeRabbit #1852)
         let scoped = visible.map(|v| self.refunds.summary_within(t.id, v));
@@ -546,9 +548,10 @@ impl BookingFinisher {
             category_role,
         );
         // money into a Salary category, also a part of a split booking, is salary, unless the
-        // booking is marked as not salary (ADR 0003 rule 3)
+        // booking is marked as not salary (ADR 0003 rule 3); a part without that category is not
         let into_salary = t.amount_cents > 0
-            && (category_role == Some(CategoryRole::Salary) || self.salary_parts.contains(&t.id));
+            && (category_role == Some(CategoryRole::Salary)
+                || (whole && self.salary_parts.contains(&t.id)));
         t.is_salary = crate::salary::is_salary(t, &self.salary_ibans)
             || (into_salary && t.salary_flag.is_none());
         // A salary without a category stays income although its booking text names a transfer
@@ -608,7 +611,7 @@ impl BookingFinisher {
             t.merchant.domain_source = "override".into();
             t.merchant_domain = Some(d.clone());
         }
-        if loans && let Some(loan) = self.loan_links.get(&t.id) {
+        if whole && let Some(loan) = self.loan_links.get(&t.id) {
             t.flow = match visible {
                 Some(v) if !v.contains(loan) => FlowKind::Transfer,
                 _ => FlowKind::Loan,
@@ -3678,6 +3681,37 @@ mod own_transfer_tests {
         v.set_transaction_splits(ids[0], vec![part(pay, 200_00), part(bonus, -1200_00)])
             .unwrap();
         assert!(!is_salary());
+    }
+
+    /// A part without a category of a transfer split with a Salary part stays a transfer: only
+    /// the part in the Salary category counts as income, not its uncategorized sibling.
+    #[test]
+    fn uncategorized_part_beside_a_salary_part_stays_a_transfer() {
+        let (_d, v, ids) = vault_with(&[("Arbeitgeber", 3000_00, "Umbuchung", None)]);
+        let pay = v
+            .create_category("Lohn".into(), None, "tag".into(), "".into())
+            .unwrap();
+        v.set_category_role(pay, Some(CategoryRole::Salary))
+            .unwrap();
+        v.db()
+            .unwrap()
+            .execute(
+                "UPDATE transactions SET booking_text = 'Umbuchung', \
+                 counterparty_iban = 'DE75512108001245126199' WHERE id = ?1",
+                [ids[0]],
+            )
+            .unwrap();
+        let part = |category_id, amount_cents| crate::models::TransactionSplitInput {
+            uuid: None,
+            category_id,
+            amount_cents,
+            note: String::new(),
+        };
+        v.set_transaction_splits(ids[0], vec![part(Some(pay), 2500_00), part(None, 500_00)])
+            .unwrap();
+        let page = v.list_transactions(BookingFilter::default()).unwrap();
+        assert_eq!(page.income_cents, 2500_00);
+        assert!(page.transactions[0].is_salary);
     }
 
     /// A sale in a category that counts as consumption stays an investment, not a refund.
