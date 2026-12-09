@@ -423,23 +423,23 @@ impl BookingFinisher {
     ) -> Result<Self, CoreError> {
         let paths = Vault::category_paths(db)?;
         let category_roles = Vault::category_roles(db)?;
-        let salary_parts: HashSet<i64> = {
-            let mut st = db.prepare(
-                "SELECT transaction_id, category_id FROM transaction_splits
-                  WHERE amount_cents > 0 AND category_id IS NOT NULL",
-            )?;
-            let rows = st.query_map([], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, i64>(1)?)))?;
-            let mut ids = HashSet::new();
-            for row in rows {
-                let (id, category) = row?;
-                if matches!(
-                    category_roles.get(&category),
-                    Some((CategoryRole::Salary, _))
-                ) {
-                    ids.insert(id);
-                }
-            }
-            ids
+        // Only a part in a Salary category can count: without such a category nothing is
+        // read, else only the splits of these categories (index `split_cat`), not the table.
+        let salary_categories: Vec<i64> = category_roles
+            .iter()
+            .filter(|(_, (role, _))| *role == CategoryRole::Salary)
+            .map(|(id, _)| *id)
+            .collect();
+        let salary_parts: HashSet<i64> = if salary_categories.is_empty() {
+            HashSet::new()
+        } else {
+            let mut st = db.prepare(&format!(
+                "SELECT transaction_id FROM transaction_splits
+                  WHERE category_id IN ({}) AND amount_cents > 0",
+                sql_int_list(&salary_categories)
+            ))?;
+            st.query_map([], |r| r.get::<_, i64>(0))?
+                .collect::<Result<_, _>>()?
         };
         let loan_links = crate::loans::link_map(db)?;
         let part_loan_links = crate::loans::part_link_map(db)?;

@@ -4480,6 +4480,33 @@ mod stats_netting {
         assert_eq!(flow(&l), before);
     }
 
+    /// The refund in a category of another role is no `Consumption` booking and counts as
+    /// income (ADR 0003 rule 1 is for `Consumption` only): netting takes it out of the income
+    /// and off the purchase, on the full path of the list (`limit` 0) and on the light one.
+    #[test]
+    fn on_the_refund_in_an_income_category_leaves_the_income_and_reduces_the_original() {
+        let l = ledger();
+        l.f.v
+            .set_category_role(l.back, Some(crate::models::CategoryRole::Income))
+            .unwrap();
+        let sums = |limit| {
+            let page =
+                l.f.v
+                    .list_transactions(BookingFilter {
+                        limit,
+                        ..Default::default()
+                    })
+                    .unwrap();
+            (page.income_cents, page.expense_cents)
+        };
+        assert_eq!((sums(0), sums(20)), ((3_000, -10_000), (3_000, -10_000)));
+        l.f.v.set_net_refunds_in_stats(true).unwrap();
+        assert_eq!((sums(0), sums(20)), ((0, -7_000), (0, -7_000)));
+        // and off again
+        l.f.v.set_net_refunds_in_stats(false).unwrap();
+        assert_eq!((sums(0), sums(20)), ((3_000, -10_000), (3_000, -10_000)));
+    }
+
     #[test]
     fn a_new_link_or_an_unlink_moves_the_sums_at_once() {
         let l = ledger();
