@@ -1,6 +1,7 @@
 use rusqlite::{Connection, OptionalExtension, params};
 
 use super::*;
+use crate::planning::{is_split, is_split_in};
 
 impl State {
     pub(super) fn load(conn: &Connection) -> CoreResult<Self> {
@@ -174,8 +175,8 @@ fn merge_mapped(conn: &Connection, bookings: &HashMap<i64, i64>, folded: bool) -
                 (&source.original, &mut row.key.original),
             ] {
                 if old.1.is_empty()
-                    && is_split(conn, "other", old.0)?
-                    && !is_split(conn, "main", target.0)?
+                    && is_split_in(conn, "other", old.0)?
+                    && !is_split(conn, target.0)?
                 {
                     *target = old.clone();
                     continue;
@@ -262,7 +263,7 @@ fn survivor_part(
 ) -> CoreResult<Option<String>> {
     if source.1.is_empty()
         && !(schema == "main" && source.0 == survivor)
-        && is_split(conn, schema, source.0)?
+        && is_split_in(conn, schema, source.0)?
     {
         return Ok(None);
     }
@@ -299,16 +300,6 @@ fn survivor_part(
         .map(|(uuid, _)| uuid))
 }
 
-fn is_split(conn: &Connection, schema: &str, id: i64) -> CoreResult<bool> {
-    Ok(conn.query_row(
-        &format!(
-            "SELECT EXISTS(SELECT 1 FROM {schema}.transaction_splits WHERE transaction_id=?1)"
-        ),
-        [id],
-        |r| r.get(0),
-    )?)
-}
-
 fn retire_part_key(conn: &Connection, row: &mut Row, previous: Key) -> CoreResult<Row> {
     let mut retired = row.clone();
     retired.key = previous.clone();
@@ -338,7 +329,7 @@ pub(crate) fn move_booking(conn: &Connection, from: i64, to: i64) -> CoreResult<
     for row in rows_of_booking(conn, from)? {
         for e in [row.key.refund, row.key.original] {
             if e.0 == from {
-                if from != to && e.1.is_empty() && is_split(conn, "main", from)? {
+                if from != to && e.1.is_empty() && is_split(conn, from)? {
                     continue;
                 }
                 let part = match survivor_part(conn, "main", &e, to, true)? {
@@ -402,7 +393,7 @@ pub(crate) fn fold_booking(
     let mut folded = Vec::new();
     let mut direct = Vec::new();
     // only rows that name `from` can change (CodeRabbit #1728: no full scan per booking)
-    let to_split = is_split(conn, "main", to)?;
+    let to_split = is_split(conn, to)?;
     for row in rows_of_booking(conn, from)? {
         let mut target = row.clone();
         let mut retargeted = false;

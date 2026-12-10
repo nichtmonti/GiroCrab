@@ -2246,11 +2246,7 @@ pub(crate) fn merge_synced_twin(
         [mm_id],
         |r| r.get(0),
     )?;
-    let source_had_splits = conn.query_row(
-        "SELECT EXISTS(SELECT 1 FROM transaction_splits WHERE transaction_id=?1)",
-        [bank_id],
-        |r| r.get(0),
-    )?;
+    let source_had_splits = crate::planning::is_split(conn, bank_id)?;
     crate::refunds::fold_booking(conn, bank_id, mm_id, true, source_had_splits)?;
     conn.execute(
         "UPDATE transactions SET external_id = external_id || '#merged-' || id WHERE id = ?1",

@@ -198,16 +198,8 @@ fn merge_duplicate_account(conn: &Connection, keep: i64, dup: i64) -> CoreResult
             params![k, checked, cat, src, rule, note, salary],
         )?;
         // splits only onto a booking without own splits and with the same amount
-        let keep_has_splits: bool = conn.query_row(
-            "SELECT EXISTS (SELECT 1 FROM transaction_splits WHERE transaction_id = ?1)",
-            [k],
-            |r| r.get(0),
-        )?;
-        let source_had_splits: bool = conn.query_row(
-            "SELECT EXISTS (SELECT 1 FROM transaction_splits WHERE transaction_id = ?1)",
-            [o],
-            |r| r.get(0),
-        )?;
+        let keep_has_splits = crate::planning::is_split(conn, k)?;
+        let source_had_splits = crate::planning::is_split(conn, o)?;
         let splits_moved = same_amount && !keep_has_splits;
         if splits_moved {
             conn.execute(

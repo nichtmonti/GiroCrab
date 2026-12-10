@@ -54,6 +54,24 @@ pub(crate) fn sums_condition(account_count: usize) -> &'static str {
     }
 }
 
+/// Whether the booking has parts.
+pub(crate) fn is_split(conn: &rusqlite::Connection, id: i64) -> Result<bool, CoreError> {
+    is_split_in(conn, "main", id)
+}
+
+/// [`is_split`] for an attached schema (`main`, `other`).
+pub(crate) fn is_split_in(
+    conn: &rusqlite::Connection,
+    schema: &str,
+    id: i64,
+) -> Result<bool, CoreError> {
+    // the schema name is only ever one of the fixed attachment names
+    let mut stmt = conn.prepare_cached(&format!(
+        "SELECT EXISTS(SELECT 1 FROM {schema}.transaction_splits WHERE transaction_id=?1)"
+    ))?;
+    Ok(stmt.query_row([id], |r| r.get(0))?)
+}
+
 /// Whether any live booking is in a currency other than EUR: the cheap check that lets the
 /// "Zusätzlich" queries return at once for the many vaults that have none.
 pub(crate) fn has_other_currencies(conn: &rusqlite::Connection) -> rusqlite::Result<bool> {

@@ -2430,17 +2430,10 @@ impl Vault {
         category_id: Option<i64>,
     ) -> Result<(), CoreError> {
         let db = self.db()?;
-        if category_id.is_some() {
-            let split: bool = db.query_row(
-                "SELECT EXISTS(SELECT 1 FROM transaction_splits WHERE transaction_id = ?1)",
-                [transaction_id],
-                |r| r.get(0),
-            )?;
-            if split {
-                return Err(CoreError::invalid(tr(
-                    "Die Buchung ist aufgeteilt; ihre Teile haben eigene Kategorien. Entfernen Sie die Aufteilung, um ihr eine Kategorie zu geben.",
-                )));
-            }
+        if category_id.is_some() && crate::planning::is_split(&db, transaction_id)? {
+            return Err(CoreError::invalid(tr(
+                "Die Buchung ist aufgeteilt; ihre Teile haben eigene Kategorien. Entfernen Sie die Aufteilung, um ihr eine Kategorie zu geben.",
+            )));
         }
         write_manual_category(&db, transaction_id, category_id)
     }

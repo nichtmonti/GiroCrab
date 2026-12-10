@@ -178,8 +178,6 @@ fn day_number(date: &str) -> Option<i32> {
 fn load_targets(vault: &Vault, conn: &Connection, ids: &[i64]) -> CoreResult<Vec<Target>> {
     let mut seen = HashSet::new();
     let ids: Vec<i64> = ids.iter().copied().filter(|id| seen.insert(*id)).collect();
-    let mut split =
-        conn.prepare("SELECT EXISTS(SELECT 1 FROM transaction_splits WHERE transaction_id = ?1)")?;
     let mut out = Vec::new();
     let mut bookings = vault.bookings_by_ids(conn, &ids)?;
     let merchants = vault.merchant_rules(conn)?;
@@ -189,8 +187,8 @@ fn load_targets(vault: &Vault, conn: &Connection, ids: &[i64]) -> CoreResult<Vec
         // the flow is the list's: own IBAN, transfer wording, payment-service pairs
         if b.category_id.is_some()
             || !matches!(b.category_source, CategorySource::None)
+            || crate::planning::is_split(conn, b.id)?
             || b.flow == FlowKind::Transfer
-            || split.query_row([b.id], |r| r.get::<_, bool>(0))?
         {
             continue;
         }
