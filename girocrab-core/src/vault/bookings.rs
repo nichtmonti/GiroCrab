@@ -283,70 +283,82 @@ fn attach_matching_split_parts(
     visible: Option<&[i64]>,
     matching: Option<&HashSet<String>>,
 ) -> Result<(), CoreError> {
-    // full category paths for the parts (#2528), read once and only when there are splits
+    // categories of the parts, read once and only when there are splits: full paths (#2528)
+    // and the stored name, color and symbol of the live categories
     let category_paths = if bookings.iter().any(|b| b.split_count > 0) {
         Vault::category_paths(db)?
     } else {
         HashMap::new()
     };
+    let category_looks: HashMap<i64, (String, String, String)> = if category_paths.is_empty() {
+        HashMap::new()
+    } else {
+        db.prepare(
+            "SELECT id, name, COALESCE(color_hex, ''), COALESCE(sf_symbol, '') FROM categories
+               WHERE deleted_ms IS NULL",
+        )?
+        .query_map([], |r| Ok((r.get(0)?, (r.get(1)?, r.get(2)?, r.get(3)?))))?
+        .collect::<Result<_, _>>()?
+    };
     for chunk in bookings.chunks_mut(500) {
-        let ids: Vec<String> = chunk
+        let ids: Vec<i64> = chunk
             .iter()
             .filter(|b| b.split_count > 0)
-            .map(|b| b.id.to_string())
+            .map(|b| b.id)
             .collect();
         if ids.is_empty() {
             continue;
         }
+        // the manual loan linked to a part (#2345) and the loan account's name
         let mut st = db.prepare(&format!(
-            "SELECT sp.transaction_id, sp.uuid, c.id, c.name, c.color_hex, c.sf_symbol,
-                    sp.amount_cents, sp.note, la.id, la.name
-               FROM transaction_splits sp
-               LEFT JOIN categories c ON c.id = sp.category_id AND c.deleted_ms IS NULL
-               LEFT JOIN loan_links ll
-                 ON ll.transaction_id = sp.transaction_id AND ll.part_uuid = sp.uuid
-                AND ll.source != 'excluded'
-               LEFT JOIN accounts la ON la.id = ll.loan_account_id AND la.deleted_ms IS NULL AND la.kind = 'loan'
-              WHERE sp.transaction_id IN ({}) ORDER BY sp.position, sp.id",
-            ids.join(",")
+            "SELECT ll.transaction_id, ll.part_uuid, la.id, la.name
+               FROM loan_links ll
+               JOIN accounts la ON la.id = ll.loan_account_id AND la.deleted_ms IS NULL AND la.kind = 'loan'
+              WHERE ll.transaction_id IN ({}) AND ll.part_uuid != '' AND ll.source != 'excluded'",
+            sql_int_list(&ids)
         ))?;
+        let loans: HashMap<(i64, String), (i64, String)> = st
+            .query_map([], |r| Ok(((r.get(0)?, r.get(1)?), (r.get(2)?, r.get(3)?))))?
+            .collect::<Result<_, _>>()?;
         let mut parts: HashMap<i64, Vec<BookingPart>> = HashMap::new();
-        let rows = st.query_map([], |r| {
-            if let Some(matching) = matching
-                && !matching.contains(&r.get::<_, String>(1)?)
-            {
-                return Ok(None);
-            }
-            let loan_id: Option<i64> = r.get(8)?;
-            let loan_name: String = r.get::<_, Option<String>>(9)?.unwrap_or_default();
-            let (loan_account_id, loan_account_name) = match (loan_id, visible) {
-                (Some(id), Some(v)) if !v.contains(&id) => (None, String::new()),
-                (id, _) => (id, loan_name),
-            };
-            let category_id: Option<i64> = r.get(2)?;
-            let category_path = category_id
-                .and_then(|id| category_paths.get(&id))
-                .map(|p| p.1.clone())
-                .unwrap_or_default();
-            Ok(Some((
-                r.get::<_, i64>(0)?,
-                BookingPart {
-                    uuid: r.get(1)?,
-                    category_id,
-                    category_name: r.get::<_, Option<String>>(3)?.unwrap_or_default(),
-                    category_color_hex: r.get::<_, Option<String>>(4)?.unwrap_or_default(),
-                    category_symbol: r.get::<_, Option<String>>(5)?.unwrap_or_default(),
-                    amount_cents: r.get(6)?,
-                    note: r.get(7)?,
+        for (id, stored) in
+            crate::planning::parts::load(db, "main", crate::planning::parts::Of::Ids(&ids))?
+        {
+            for p in stored {
+                if let Some(matching) = matching
+                    && !matching.contains(&p.uuid)
+                {
+                    continue;
+                }
+                // a loan outside `visible` is not shown
+                let (loan_account_id, loan_account_name) = match loans.get(&(id, p.uuid.clone())) {
+                    Some((loan_id, _)) if visible.is_some_and(|v| !v.contains(loan_id)) => {
+                        (None, String::new())
+                    }
+                    Some((loan_id, loan_name)) => (Some(*loan_id), loan_name.clone()),
+                    None => (None, String::new()),
+                };
+                // a deleted category reads as none
+                let live = p.category_id.filter(|c| category_paths.contains_key(c));
+                let (category_name, category_color_hex, category_symbol) = live
+                    .and_then(|c| category_looks.get(&c))
+                    .cloned()
+                    .unwrap_or_default();
+                parts.entry(id).or_default().push(BookingPart {
+                    category_id: live,
+                    category_path: live
+                        .and_then(|c| category_paths.get(&c))
+                        .map(|c| c.1.clone())
+                        .unwrap_or_default(),
+                    category_name,
+                    category_color_hex,
+                    category_symbol,
+                    uuid: p.uuid,
+                    amount_cents: p.amount_cents,
+                    note: p.note,
                     loan_account_id,
                     loan_account_name,
-                    category_path,
-                },
-            )))
-        })?;
-        for row in rows {
-            if let Some((tx, part)) = row? {
-                parts.entry(tx).or_default().push(part);
+                });
             }
         }
         for b in chunk.iter_mut() {
@@ -1361,22 +1373,24 @@ impl Vault {
                 })
                 .collect());
         }
-        let mut parts: HashMap<i64, Vec<SplitPart>> = HashMap::new();
-        let mut stmt = db.prepare(&format!(
-            "SELECT transaction_id, uuid, category_id, amount_cents FROM transaction_splits \
-             WHERE transaction_id IN ({}) ORDER BY position, id",
-            sql_int_list(ids)
-        ))?;
-        let mut rows = stmt.query([])?;
-        while let Some(r) = rows.next()? {
-            let amount_cents = r.get(3)?;
-            parts.entry(r.get(0)?).or_default().push(SplitPart {
-                uuid: r.get(1)?,
-                category_id: r.get(2)?,
-                amount_cents,
-                share: amount_cents,
-            });
-        }
+        let parts: HashMap<i64, Vec<SplitPart>> =
+            crate::planning::parts::load(db, "main", crate::planning::parts::Of::Ids(ids))?
+                .into_iter()
+                .map(|(id, parts)| {
+                    (
+                        id,
+                        parts
+                            .into_iter()
+                            .map(|p| SplitPart {
+                                uuid: p.uuid,
+                                category_id: p.category_id,
+                                amount_cents: p.amount_cents,
+                                share: p.amount_cents,
+                            })
+                            .collect(),
+                    )
+                })
+                .collect();
         if parts.is_empty() {
             return Ok(HashMap::new());
         }

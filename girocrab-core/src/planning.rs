@@ -11,6 +11,7 @@ use crate::iban::normalize_iban;
 use crate::models::*;
 use crate::vault::Vault;
 
+pub(crate) mod parts;
 mod split_ids;
 pub(crate) use split_ids::migrate as stable_split_ids;
 
@@ -655,23 +656,28 @@ fn read_transaction_splits(
     db: &rusqlite::Connection,
     transaction_id: i64,
 ) -> Result<Vec<TransactionSplit>, CoreError> {
-    let mut stmt = db.prepare(
-        "SELECT s.id, s.transaction_id, s.category_id, s.amount_cents, s.note, s.uuid FROM transaction_splits s
-         JOIN transactions t ON t.id = s.transaction_id AND t.deleted_ms IS NULL
-         WHERE s.transaction_id = ?1 ORDER BY s.position, s.id",
+    // parts of a deleted booking are not an edit's starting point
+    let live: bool = db.query_row(
+        "SELECT EXISTS(SELECT 1 FROM transactions WHERE id = ?1 AND deleted_ms IS NULL)",
+        [transaction_id],
+        |r| r.get(0),
     )?;
-    Ok(stmt
-        .query_map([transaction_id], |r| {
-            Ok(TransactionSplit {
-                id: r.get(0)?,
-                uuid: r.get(5)?,
-                transaction_id: r.get(1)?,
-                category_id: r.get(2)?,
-                amount_cents: r.get(3)?,
-                note: r.get(4)?,
-            })
-        })?
-        .collect::<Result<_, _>>()?)
+    if !live {
+        return Ok(Vec::new());
+    }
+    Ok(parts::load(db, "main", parts::Of::Ids(&[transaction_id]))?
+        .remove(&transaction_id)
+        .unwrap_or_default()
+        .into_iter()
+        .map(|p| TransactionSplit {
+            id: p.id,
+            uuid: p.uuid,
+            transaction_id,
+            category_id: p.category_id,
+            amount_cents: p.amount_cents,
+            note: p.note,
+        })
+        .collect())
 }
 
 #[derive(Debug, PartialEq, Eq, uniffi::Enum)]

@@ -28,12 +28,24 @@ impl State {
                 Ok((id,Book{id,live:r.get(11)?,account_id:account,identity:serde_json::to_string(&(&accounts[&account],&external)).expect("booking identity"),date:r.get(3)?,amount:r.get(4)?,
                     currency:r.get::<_,String>(5)?.to_ascii_uppercase(),category_id:r.get(6)?,counterparty:r.get(7)?,purpose:r.get(8)?,reference:r.get(9)?,label:r.get(10)?,parts:Vec::new()}))
             })?.collect::<Result<_,_>>()?;
-        let mut stmt=conn.prepare("SELECT s.transaction_id,s.uuid,s.amount_cents,s.category_id,COALESCE(c.name,''),s.note FROM transaction_splits s LEFT JOIN categories c ON c.id=s.category_id ORDER BY s.position,s.id")?;
-        let mut rows = stmt.query([])?;
-        while let Some(r) = rows.next()? {
-            if let Some(b) = books.get_mut(&r.get::<_, i64>(0)?) {
-                let category: String = r.get(4)?;
-                let note: String = r.get(5)?;
+        let names: HashMap<i64, String> = conn
+            .prepare("SELECT id,name FROM categories")?
+            .query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?
+            .collect::<Result<_, _>>()?;
+        for (transaction_id, parts) in
+            crate::planning::parts::load(conn, "main", crate::planning::parts::Of::All)?
+        {
+            let Some(b) = books.get_mut(&transaction_id) else {
+                continue;
+            };
+            for part in parts {
+                // a deleted category still names its part: the label is what two vaults compare
+                let category = part
+                    .category_id
+                    .and_then(|c| names.get(&c))
+                    .cloned()
+                    .unwrap_or_default();
+                let note = part.note;
                 let label = if note.is_empty() {
                     category
                 } else if category.is_empty() {
@@ -42,9 +54,9 @@ impl State {
                     format!("{category} · {note}")
                 };
                 b.parts.push(Part {
-                    uuid: r.get(1)?,
-                    amount: r.get(2)?,
-                    category_id: r.get(3)?,
+                    uuid: part.uuid,
+                    amount: part.amount_cents,
+                    category_id: part.category_id,
                     label,
                 });
             }

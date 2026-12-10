@@ -155,16 +155,15 @@ fn load_splits(
     uuid_of: impl Fn(Option<i64>) -> Option<String>,
 ) -> CoreResult<HashMap<i64, Vec<SplitLine>>> {
     let mut out: HashMap<i64, Vec<SplitLine>> = HashMap::new();
-    let rows: Vec<(i64, String, Option<i64>, i64, String)> = conn
-        .prepare(&format!(
-            "SELECT transaction_id, uuid, category_id, amount_cents, note FROM {schema}.transaction_splits ORDER BY position, id"
-        ))?
-        .query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?)))?
-        .collect::<Result<_, _>>()?;
-    for (t, uuid, c, amount, note) in rows {
-        out.entry(t)
-            .or_default()
-            .push((uuid, uuid_of(c), amount, note));
+    for (t, parts) in crate::planning::parts::load(conn, schema, crate::planning::parts::Of::All)? {
+        for p in parts {
+            out.entry(t).or_default().push((
+                p.uuid,
+                uuid_of(p.category_id),
+                p.amount_cents,
+                p.note,
+            ));
+        }
     }
     Ok(out)
 }
