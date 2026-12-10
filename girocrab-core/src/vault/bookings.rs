@@ -11,30 +11,11 @@ use crate::error::CoreError;
 use crate::i18n::{tr, trf};
 use crate::iban::normalize_iban;
 use crate::merchants::{
-    FlowKind, MerchantResolver, MerchantRules, TransferReason, classify_with_reason, clean_purpose,
-    payment_method,
+    FlowKind, MerchantKind, MerchantResolver, MerchantRules, TransferReason, classify_with_reason,
+    clean_purpose, payment_method,
 };
 use crate::models::*;
 use crate::money::parse_cents;
-
-/// Booking between two own accounts. A transfer-named category always wins.
-/// Both transfer heuristics — the counterparty-IBAN check and `classify()`'s
-/// transfer wording in the booking text (MoneyMoney types internal transfers
-/// "Umbuchung", comdirect "Übertrag / Überweisung") — only apply to bookings
-/// the user has not categorised and that `classify()` did not already see as
-/// investment / perk: an explicit category ("Sonstige Einnahmen" on a child's
-/// account) or an ETF savings plan on a depot settlement account must keep its
-/// flow (Issue #94).
-fn is_own_transfer(t: &Booking, own_ibans: &HashSet<String>, transfer_category: bool) -> bool {
-    if transfer_category {
-        return true;
-    }
-    if t.category_id.is_some() || matches!(t.flow, FlowKind::Investment | FlowKind::Perk) {
-        return false;
-    }
-    let iban = normalize_iban(&t.counterparty_iban);
-    !iban.is_empty() && own_ibans.contains(&iban)
-}
 
 /// Compact search text that is an IBAN (CCdd…) or a digit-only account number.
 fn is_account_number_query(compact: &str) -> bool {
@@ -142,15 +123,7 @@ pub(crate) fn enrich(
     t.merchant_hex_color = t.merchant.color_hex.clone();
     // Only the category role classifies (#931): a custom category named like a built-in
     // defaults to Consumption unless the user assigns it a role.
-    let (flow, transfer_reason) = classify_with_reason(
-        t.amount_cents,
-        &t.counterparty,
-        &t.purpose,
-        &t.booking_text,
-        bundled.kind,
-        category_role,
-        t.account_kind,
-    );
+    let (flow, transfer_reason) = text_flow(t, t.amount_cents, category_role, bundled.kind);
     t.flow = flow;
     t.transfer_reason = transfer_reason;
     t.payment_method = payment_method(
@@ -162,6 +135,25 @@ pub(crate) fn enrich(
     );
     t.clean_purpose = clean_purpose(&t.purpose);
     t.recurrence_key = crate::recurring::series_key_with(t, &bundled.key);
+}
+
+/// What the text of `t` alone says about an entry with `amount_cents` in a category of
+/// `category_role`: the whole booking, or one part of a split booking.
+fn text_flow(
+    t: &Booking,
+    amount_cents: i64,
+    category_role: Option<CategoryRole>,
+    merchant_kind: MerchantKind,
+) -> (FlowKind, Option<TransferReason>) {
+    classify_with_reason(
+        amount_cents,
+        &t.counterparty,
+        &t.purpose,
+        &t.booking_text,
+        merchant_kind,
+        category_role,
+        t.account_kind,
+    )
 }
 
 /// Tables behind a booking row; a deleted category or rule reads as none
@@ -415,6 +407,17 @@ pub(super) struct BookingFinisher {
     merchants: Arc<MerchantRules>,
 }
 
+/// What the caller knows about one entry of a booking, beyond the booking's row:
+/// a whole booking takes the salary of its parts, the payment-service pair of its
+/// booking and its whole-booking loan link; a part only the pair and its own link.
+struct EntryFacts {
+    salary_part: bool,
+    /// Both legs of a detected bank ↔ payment-service transfer (#302).
+    pair_transfer: bool,
+    /// The entry's manual loan link.
+    loan: Option<i64>,
+}
+
 impl BookingFinisher {
     fn load(
         db: &rusqlite::Connection,
@@ -484,39 +487,6 @@ impl BookingFinisher {
     /// With `visible` accounts (local interface, #136), a payment linked to a
     /// loan outside them reads as a transfer: the loan itself must not show.
     fn finish(&self, t: &mut Booking, visible: Option<&[i64]>) {
-        self.finish_with(t, visible, true);
-    }
-
-    /// The flow of one part of the split booking `t`, which is not finished yet (#1662):
-    /// the same rules with the part's amount and category, plus any part-level manual loan
-    /// link (#2345; outside `visible`, reads as a transfer like whole-booking links).
-    fn part_flow(&self, t: &Booking, part: &SplitPart, visible: Option<&[i64]>) -> FlowKind {
-        let mut p = t.clone();
-        p.amount_cents = part.amount_cents;
-        p.category_id = part.category_id;
-        self.finish_with(&mut p, visible, false);
-        if let Some(loan) = self
-            .part_loan_links
-            .get(&t.id)
-            .and_then(|v| v.iter().find(|(u, _)| u == &part.uuid).map(|(_, l)| l))
-        {
-            p.flow = match visible {
-                Some(v) if !v.contains(loan) => FlowKind::Transfer,
-                _ => FlowKind::Loan,
-            };
-        }
-        p.flow
-    }
-
-    fn has_hidden_part_loan(&self, transaction_id: i64, visible: &[i64]) -> bool {
-        self.part_loan_links
-            .get(&transaction_id)
-            .is_some_and(|v| v.iter().any(|(_, loan)| !visible.contains(loan)))
-    }
-
-    /// `whole`: `t` is a whole booking, not one part of a split booking (`part_flow`); only a
-    /// whole booking takes its loan link and the salary of its parts.
-    fn finish_with(&self, t: &mut Booking, visible: Option<&[i64]>, whole: bool) {
         // like loan links: with `visible` accounts only links between visible bookings count,
         // so a refund on a hidden account never shows on a visible booking (CodeRabbit #1852)
         let scoped = visible.map(|v| self.refunds.summary_within(t.id, v));
@@ -535,71 +505,26 @@ impl BookingFinisher {
             t.category_color_hex = color.clone();
             t.category_symbol = sym.clone();
         }
-        let (category_role, role_chosen) =
-            match t.category_id.and_then(|c| self.category_roles.get(&c)) {
-                Some(&(role, chosen)) => (Some(role), chosen),
-                None => (None, false),
-            };
-        let transfer_category = category_role == Some(CategoryRole::Neutral);
         enrich(
             t,
             &self.merchants,
             self.paypal_accounts.contains(&t.account_id),
-            category_role,
+            t.category_id
+                .and_then(|c| self.category_roles.get(&c))
+                .map(|&(role, _)| role),
         );
-        // money into a Salary category, also a part of a split booking, is salary, unless the
-        // booking is marked as not salary (ADR 0003 rule 3); a part without that category is not
-        let into_salary = t.amount_cents > 0
-            && (category_role == Some(CategoryRole::Salary)
-                || (whole && self.salary_parts.contains(&t.id)));
-        t.is_salary = crate::salary::is_salary(t, &self.salary_ibans)
-            || (into_salary && t.salary_flag.is_none());
-        // A salary without a category stays income although its booking text names a transfer
-        // (comdirect: "Übertrag / Überweisung"); with a category its role decides below.
-        if t.is_salary && t.flow == FlowKind::Transfer && t.category_id.is_none() {
-            t.flow = FlowKind::Income;
-            t.transfer_reason = None;
-        }
-        // An explicit category also beats the transfer wording of the booking
-        // text: MoneyMoney types internal transfers "Umbuchung" (Issue #94), so
-        // a categorised credit ("Sonstige Einnahmen") on the child's account
-        // must not silently drop out of the figures; its role decides as for any
-        // other booking (ADR 0003 rule 4). Uncategorised bookings keep the wording heuristic.
-        if t.flow == FlowKind::Transfer && t.category_id.is_some() && !transfer_category {
-            t.flow = crate::merchants::flow_by_role(category_role, t.amount_cents);
-            t.transfer_reason = None;
-        }
-        // MoneyMoney imports can retain their category names without a built-in
-        // GiroCrab category role. Recognise the specific security-purchase category
-        // rather than treating every custom savings category as an investment.
-        // This runs on reads, so previously imported bookings are covered too.
-        // A role chosen in GiroCrab (#931) wins over the name.
-        // Only flows the role and direction decided: a sale in a Consumption category is
-        // no refund.
-        let by_role = matches!(t.flow, FlowKind::Income | FlowKind::Consumption);
-        if !transfer_category
-            && !role_chosen
-            && by_role
-            && ((t.amount_cents < 0 && is_imported_security_purchase_category(&t.category_path))
-                || (t.amount_cents > 0 && is_security_sale_category(&t.category_path)))
-        {
-            t.flow = FlowKind::Investment;
-            t.transfer_reason = None;
-        }
-        let own_transfer = is_own_transfer(t, &self.own_ibans, transfer_category);
-        let pair_transfer = self.pair_transfers.contains(&t.id)
-            && t.category_id.is_none()
-            && !matches!(t.flow, FlowKind::Investment | FlowKind::Perk);
-        if own_transfer || pair_transfer {
-            t.flow = FlowKind::Transfer;
-            t.transfer_reason = Some(if transfer_category {
-                TransferReason::NeutralCategory
-            } else if own_transfer {
-                TransferReason::OwnAccount
-            } else {
-                TransferReason::PaymentServicePair
-            });
-        }
+        (t.flow, t.transfer_reason, t.is_salary) = self.entry_flow(
+            t,
+            (t.flow, t.transfer_reason),
+            t.amount_cents,
+            t.category_id,
+            EntryFacts {
+                salary_part: self.salary_parts.contains(&t.id),
+                pair_transfer: self.pair_transfers.contains(&t.id),
+                loan: self.loan_links.get(&t.id).copied(),
+            },
+            visible,
+        );
         // a logo domain set by hand, unless the recognition (and with it every logo) is off
         if let Some(d) = self
             .overrides
@@ -610,14 +535,6 @@ impl BookingFinisher {
             t.merchant.domain_candidates = vec![d.clone()];
             t.merchant.domain_source = "override".into();
             t.merchant_domain = Some(d.clone());
-        }
-        if whole && let Some(loan) = self.loan_links.get(&t.id) {
-            t.flow = match visible {
-                Some(v) if !v.contains(loan) => FlowKind::Transfer,
-                _ => FlowKind::Loan,
-            };
-            t.transfer_reason =
-                (t.flow == FlowKind::Transfer).then_some(TransferReason::LoanOutsideView);
         }
         if t.flow == FlowKind::Investment
             && self.merchants.enabled()
@@ -654,6 +571,186 @@ impl BookingFinisher {
                 }
             }
         }
+    }
+
+    /// Classifies the booking `t` with its parts in one place: the flow of every part
+    /// (own amount and category, #1662; part-level manual loan link #2345), then the
+    /// booking itself (`finish`). Returns each part with its flow; none for an unsplit booking.
+    /// `known`: the class cache's flows of the parts, taken as they are where it has one.
+    fn finish_with_parts<'a>(
+        &self,
+        t: &mut Booking,
+        parts: &'a [SplitPart],
+        known: Option<&BookingClass>,
+        visible: Option<&[i64]>,
+    ) -> Vec<(&'a SplitPart, FlowKind)> {
+        // The part flows read only the raw booking and this finisher's maps, never what
+        // `finish` writes into `t`, so the order of the two does not matter.
+        if parts.is_empty() {
+            self.finish(t, visible);
+            return Vec::new();
+        }
+        // One merchant lookup per booking: every part has the booking's text.
+        let kind = self.merchants.bundled(&t.counterparty, &t.purpose).kind;
+        let pair_transfer = self.pair_transfers.contains(&t.id);
+        let entries = parts
+            .iter()
+            .map(|p| {
+                let flow = known
+                    .and_then(|c| c.part_flow(&p.uuid))
+                    .unwrap_or_else(|| self.part_flow(t, p, kind, pair_transfer, visible));
+                (p, flow)
+            })
+            .collect();
+        self.finish(t, visible);
+        entries
+    }
+
+    /// The flow of one part of the split booking `t`, which is not finished yet: the same
+    /// rules as the whole booking with the part's amount and category. The booking's
+    /// facts the part shares: its merchant `kind` and `pair_transfer` (decided: an
+    /// uncategorised part of a bank ↔ payment-service transfer stays a transfer). Only
+    /// the part's own manual loan link counts, and only a part in a Salary category.
+    fn part_flow(
+        &self,
+        t: &Booking,
+        part: &SplitPart,
+        kind: MerchantKind,
+        pair_transfer: bool,
+        visible: Option<&[i64]>,
+    ) -> FlowKind {
+        // like `enrich` for the whole booking: the text decides first, the category after
+        let role = part
+            .category_id
+            .and_then(|c| self.category_roles.get(&c))
+            .map(|&(role, _)| role);
+        let classified = text_flow(t, part.amount_cents, role, kind);
+        let loan = self
+            .part_loan_links
+            .get(&t.id)
+            .and_then(|v| v.iter().find(|(u, _)| u == &part.uuid))
+            .map(|(_, loan)| *loan);
+        self.entry_flow(
+            t,
+            classified,
+            part.amount_cents,
+            part.category_id,
+            EntryFacts {
+                salary_part: false,
+                pair_transfer,
+                loan,
+            },
+            visible,
+        )
+        .0
+    }
+
+    fn has_hidden_part_loan(&self, transaction_id: i64, visible: &[i64]) -> bool {
+        self.part_loan_links
+            .get(&transaction_id)
+            .is_some_and(|v| v.iter().any(|(_, loan)| !visible.contains(loan)))
+    }
+
+    /// The flow of one entry of the booking `t` (the whole booking or one of its parts) from
+    /// its amount and category. `classified`: what the booking's text alone says
+    /// (`text_flow`); the category may correct it. `facts`: what the caller knows about
+    /// the entry in this booking (`EntryFacts`). Returns the flow, its transfer
+    /// reason and whether the entry is salary.
+    fn entry_flow(
+        &self,
+        t: &Booking,
+        (mut flow, mut transfer_reason): (FlowKind, Option<TransferReason>),
+        amount_cents: i64,
+        category_id: Option<i64>,
+        facts: EntryFacts,
+        visible: Option<&[i64]>,
+    ) -> (FlowKind, Option<TransferReason>, bool) {
+        let (category_role, role_chosen) =
+            match category_id.and_then(|c| self.category_roles.get(&c)) {
+                Some(&(role, chosen)) => (Some(role), chosen),
+                None => (None, false),
+            };
+        let transfer_category = category_role == Some(CategoryRole::Neutral);
+        let category_path = category_id
+            .and_then(|c| self.paths.get(&c))
+            .map_or("", |(_, path, _, _)| path.as_str());
+        // money into a Salary category, also a part of a split booking, is salary, unless the
+        // booking is marked as not salary (ADR 0003 rule 3); a part without that category is not
+        let into_salary =
+            amount_cents > 0 && (category_role == Some(CategoryRole::Salary) || facts.salary_part);
+        let is_salary = crate::salary::is_salary_amount(t, amount_cents, &self.salary_ibans)
+            || (into_salary && t.salary_flag.is_none());
+        // A salary without a category stays income although its booking text names a transfer
+        // (comdirect: "Übertrag / Überweisung"); with a category its role decides below.
+        if is_salary && flow == FlowKind::Transfer && category_id.is_none() {
+            flow = FlowKind::Income;
+            transfer_reason = None;
+        }
+        // An explicit category also beats the transfer wording of the booking
+        // text: MoneyMoney types internal transfers "Umbuchung" (Issue #94), so
+        // a categorised credit ("Sonstige Einnahmen") on the child's account
+        // must not silently drop out of the figures; its role decides as for any
+        // other booking (ADR 0003 rule 4). Uncategorised bookings keep the wording heuristic.
+        if flow == FlowKind::Transfer && category_id.is_some() && !transfer_category {
+            flow = crate::merchants::flow_by_role(category_role, amount_cents);
+            transfer_reason = None;
+        }
+        // MoneyMoney imports can retain their category names without a built-in
+        // GiroCrab category role. Recognise the specific security-purchase category
+        // rather than treating every custom savings category as an investment.
+        // This runs on reads, so previously imported bookings are covered too.
+        // A role chosen in GiroCrab (#931) wins over the name.
+        // Only flows the role and direction decided: a sale in a Consumption category is
+        // no refund.
+        let by_role = matches!(flow, FlowKind::Income | FlowKind::Consumption);
+        if !transfer_category
+            && !role_chosen
+            && by_role
+            && ((amount_cents < 0 && is_imported_security_purchase_category(category_path))
+                || (amount_cents > 0 && is_security_sale_category(category_path)))
+        {
+            flow = FlowKind::Investment;
+            transfer_reason = None;
+        }
+        // Booking between two own accounts. A transfer-named category always wins.
+        // Both transfer heuristics — the counterparty-IBAN check and `classify()`'s
+        // transfer wording in the booking text (MoneyMoney types internal transfers
+        // "Umbuchung", comdirect "Übertrag / Überweisung") — only apply to bookings
+        // the user has not categorised and that `classify()` did not already see as
+        // investment / perk: an explicit category ("Sonstige Einnahmen" on a child's
+        // account) or an ETF savings plan on a depot settlement account must keep its
+        // flow (Issue #94).
+        let own_transfer = transfer_category
+            || (category_id.is_none()
+                && !matches!(flow, FlowKind::Investment | FlowKind::Perk)
+                && {
+                    // normalised only here: most entries are categorised
+                    let iban = normalize_iban(&t.counterparty_iban);
+                    !iban.is_empty() && self.own_ibans.contains(&iban)
+                });
+        let pair_transfer = facts.pair_transfer
+            && category_id.is_none()
+            && !matches!(flow, FlowKind::Investment | FlowKind::Perk);
+        if own_transfer || pair_transfer {
+            flow = FlowKind::Transfer;
+            transfer_reason = Some(if transfer_category {
+                TransferReason::NeutralCategory
+            } else if own_transfer {
+                TransferReason::OwnAccount
+            } else {
+                TransferReason::PaymentServicePair
+            });
+        }
+        // like loan links: with `visible` accounts only links to visible loans count
+        if let Some(loan) = facts.loan {
+            flow = match visible {
+                Some(v) if !v.contains(&loan) => FlowKind::Transfer,
+                _ => FlowKind::Loan,
+            };
+            transfer_reason =
+                (flow == FlowKind::Transfer).then_some(TransferReason::LoanOutsideView);
+        }
+        (flow, transfer_reason, is_salary)
     }
 }
 
@@ -1165,34 +1262,35 @@ impl Vault {
             }
             let (share, mut t) = booking_from_row(row)?;
             let parts: Option<Vec<(&str, FlowKind, i64)>> = match stored.and_then(|c| c.get(&id)) {
-                Some(c) => (!c.parts.is_empty()).then(|| {
-                    c.parts
-                        .iter()
-                        .map(|(uuid, flow, cents)| (uuid.as_ref(), *flow, *cents))
-                        .collect()
-                }),
+                Some(c) => {
+                    finisher.finish(&mut t, None);
+                    (!c.parts.is_empty()).then(|| {
+                        c.parts
+                            .iter()
+                            .map(|(uuid, flow, cents)| (uuid.as_ref(), *flow, *cents))
+                            .collect()
+                    })
+                }
                 None => {
-                    // the parts take the booking before `finish`: their own amount and
-                    // category (the class cache has their flows already)
+                    // the class cache may already have the flows of the parts
                     if split.is_none() {
                         split = Some(Self::split_parts(db, f)?);
                     }
-                    split.as_ref().and_then(|s| s.get(&id)).map(|parts| {
-                        parts
-                            .iter()
-                            .map(|p| {
-                                let flow = class.and_then(|c| c.part_flow(&p.uuid));
-                                (
-                                    p.uuid.as_str(),
-                                    flow.unwrap_or_else(|| finisher.part_flow(&t, p, None)),
-                                    p.share,
-                                )
-                            })
+                    let own = split.as_ref().and_then(|s| s.get(&id));
+                    let entries = finisher.finish_with_parts(
+                        &mut t,
+                        own.map_or(&[][..], Vec::as_slice),
+                        class,
+                        None,
+                    );
+                    own.map(|_| {
+                        entries
+                            .into_iter()
+                            .map(|(p, flow)| (p.uuid.as_str(), flow, p.share))
                             .collect()
                     })
                 }
             };
-            finisher.finish(&mut t, None);
             // A split booking whose parts all failed `part_condition` (e.g. loan view + another
             // part's category) must be dropped, never emitted as an unsplit booking (#2345).
             let parts = match parts {
@@ -1295,17 +1393,14 @@ impl Vault {
         let mut stmt = db.prepare(&sql)?;
         let mut out = HashMap::new();
         for row in stmt.query_map([], booking_from_row)? {
-            // the parts take the booking before `finish`, like in `visit_bookings`
-            let (_, t) = row?;
+            let (_, mut t) = row?;
             let Some(parts) = parts.get(&t.id) else {
                 continue;
             };
-            let flows = parts
-                .iter()
-                .map(|p| {
-                    let flow = finisher.part_flow(&t, p, visible);
-                    (p.uuid.clone(), flow, p.amount_cents)
-                })
+            let flows: Vec<_> = finisher
+                .finish_with_parts(&mut t, parts, None, visible)
+                .into_iter()
+                .map(|(p, flow)| (p.uuid.clone(), flow, p.amount_cents))
                 .collect();
             out.insert(t.id, flows);
         }
@@ -1938,16 +2033,12 @@ impl Vault {
         let mut classes = HashMap::new();
         for row in rows {
             let (_, mut t) = row?;
-            let parts = split.get(&t.id).map_or_else(Default::default, |parts| {
-                parts
-                    .iter()
-                    .map(|p| {
-                        let flow = finisher.part_flow(&t, p, None);
-                        (p.uuid.as_str().into(), flow, p.amount_cents)
-                    })
-                    .collect()
-            });
-            finisher.finish(&mut t, None);
+            let own = split.get(&t.id).map_or(&[][..], Vec::as_slice);
+            let parts = finisher
+                .finish_with_parts(&mut t, own, None, None)
+                .into_iter()
+                .map(|(p, flow)| (p.uuid.as_str().into(), flow, p.amount_cents))
+                .collect();
             let name = intern(t.merchant.name.to_lowercase());
             let merchant = intern(t.merchant.key);
             classes.insert(
@@ -3714,6 +3805,194 @@ mod own_transfer_tests {
         assert!(page.transactions[0].is_salary);
     }
 
+    fn loan(v: &Vault) -> i64 {
+        v.create_manual_loan(crate::loans::LoanSetup {
+            name: "Kredit".into(),
+            original_cents: None,
+            anchor_date: "2026-01-01".into(),
+            anchor_balance_cents: 1_000_00,
+            interest_rate_ppm: None,
+            match_expr: String::new(),
+        })
+        .unwrap()
+    }
+
+    fn uncategorized_part(amount_cents: i64) -> crate::models::TransactionSplitInput {
+        crate::models::TransactionSplitInput {
+            uuid: None,
+            category_id: None,
+            amount_cents,
+            note: String::new(),
+        }
+    }
+
+    /// The loan link of a part applies to that part only: its flow is Loan (no income), the
+    /// sibling without a link counts as income.
+    #[test]
+    fn a_parts_own_loan_link_applies_to_that_part() {
+        let (_d, v, ids) = vault_with(&[("Shop", 100_00, "Gutschrift", None)]);
+        // from a stranger, not the own account `vault_with` gives every booking
+        v.db()
+            .unwrap()
+            .execute(
+                "UPDATE transactions SET counterparty_iban = '' WHERE id = ?1",
+                [ids[0]],
+            )
+            .unwrap();
+        v.set_transaction_splits(
+            ids[0],
+            vec![uncategorized_part(60_00), uncategorized_part(40_00)],
+        )
+        .unwrap();
+        let first = v.list_transaction_splits(ids[0]).unwrap()[0].uuid.clone();
+        let page = || v.list_transactions(BookingFilter::default()).unwrap();
+        assert_eq!(page().income_cents, 100_00);
+        v.set_split_part_loan(ids[0], first, Some(loan(&v)))
+            .unwrap();
+        assert_eq!(page().income_cents, 40_00);
+    }
+
+    /// A booking linked to a loan as a whole, split afterwards without the link being
+    /// removed: the parts read as income, only the whole booking as a loan payment.
+    #[test]
+    fn a_stale_whole_booking_loan_link_does_not_reach_its_parts() {
+        let (_d, v, ids) = vault_with(&[("Shop", 100_00, "Gutschrift", None)]);
+        // from a stranger, not the own account `vault_with` gives every booking
+        v.db()
+            .unwrap()
+            .execute(
+                "UPDATE transactions SET counterparty_iban = '' WHERE id = ?1",
+                [ids[0]],
+            )
+            .unwrap();
+        v.set_booking_loan(ids[0], Some(loan(&v))).unwrap();
+        let page = || v.list_transactions(BookingFilter::default()).unwrap();
+        assert_eq!(page().income_cents, 0);
+        // the parts arrive past the split guard, so the whole link stays
+        v.db()
+            .unwrap()
+            .execute(
+                "INSERT INTO transaction_splits(transaction_id, amount_cents, uuid, position)
+                 VALUES (?1, 60_00, 'p1', 0), (?1, 40_00, 'p2', 1)",
+                [ids[0]],
+            )
+            .unwrap();
+        assert_eq!(page().income_cents, 100_00);
+    }
+
+    /// An uncategorised part of a bank ↔ payment-service transfer stays a transfer.
+    #[test]
+    fn a_payment_service_pair_transfer_reaches_its_uncategorized_parts() {
+        let (_d, v, ids) = vault_with(&[("PayPal (Europe) S.a.r.l.", -50_00, "Aufladung", None)]);
+        let db = v.db().unwrap();
+        let (con, group): (i64, i64) = db
+            .query_row(
+                "SELECT connection_id, group_id FROM accounts WHERE id = ?1",
+                [ids[0]],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )
+            .unwrap();
+        db.execute(
+            "INSERT INTO accounts(connection_id, group_id, external_ref, name, kind, iban)
+             VALUES (?1, ?2, 'PP', 'PayPal', 'payment_service', '')",
+            params![con, group],
+        )
+        .unwrap();
+        db.execute(
+            "INSERT INTO transactions(account_id, external_id, booking_date, amount_cents, counterparty, purpose, category_source)
+             VALUES (?1, 'p1', '2024-03-05', 50_00, 'Bankgutschrift', 'Bankgutschrift', 'none')",
+            [db.last_insert_rowid()],
+        )
+        .unwrap();
+        drop(db);
+        let bank_leg = ids[0];
+        let page = || v.list_transactions(BookingFilter::default()).unwrap();
+        assert_eq!(page().expense_cents, 0);
+        v.set_transaction_splits(
+            bank_leg,
+            vec![uncategorized_part(-30_00), uncategorized_part(-20_00)],
+        )
+        .unwrap();
+        assert_eq!(page().expense_cents, 0);
+
+        let open = v
+            .list_transactions(BookingFilter {
+                uncategorized_only: true,
+                ..BookingFilter::default()
+            })
+            .unwrap();
+        assert!(open.transactions.is_empty());
+    }
+
+    /// A categorised part of a bank ↔ payment-service transfer keeps its flow; only the
+    /// uncategorised part is a transfer (#2885).
+    #[test]
+    fn a_categorised_part_of_a_payment_service_pair_transfer_keeps_its_flow() {
+        let (_d, v, ids) = vault_with(&[("PayPal (Europe) S.a.r.l.", -50_00, "Aufladung", None)]);
+        let db = v.db().unwrap();
+        let (con, group): (i64, i64) = db
+            .query_row(
+                "SELECT connection_id, group_id FROM accounts WHERE id = ?1",
+                [ids[0]],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )
+            .unwrap();
+        db.execute(
+            "INSERT INTO accounts(connection_id, group_id, external_ref, name, kind, iban)
+             VALUES (?1, ?2, 'PP', 'PayPal', 'payment_service', '')",
+            params![con, group],
+        )
+        .unwrap();
+        db.execute(
+            "INSERT INTO transactions(account_id, external_id, booking_date, amount_cents, counterparty, purpose, category_source)
+             VALUES (?1, 'p1', '2024-03-05', 50_00, 'Bankgutschrift', 'Bankgutschrift', 'none')",
+            [db.last_insert_rowid()],
+        )
+        .unwrap();
+        db.execute("INSERT INTO categories(name) VALUES ('Lebensmittel')", [])
+            .unwrap();
+        let groceries = db.last_insert_rowid();
+        drop(db);
+        let part = |category_id, amount_cents| crate::models::TransactionSplitInput {
+            uuid: None,
+            category_id,
+            amount_cents,
+            note: String::new(),
+        };
+        v.set_transaction_splits(
+            ids[0],
+            vec![part(Some(groceries), -30_00), part(None, -20_00)],
+        )
+        .unwrap();
+        let page = v.list_transactions(BookingFilter::default()).unwrap();
+        // only the groceries part is spent (page sums keep the sign); the rest stays a transfer
+        assert_eq!(page.consumption_cents, -30_00);
+        assert_eq!(page.expense_cents, -30_00);
+    }
+
+    /// The negative part of a split salary booking ("Gehalt" in the purpose, no category)
+    /// is an expense like on `main`, not salary / income.
+    #[test]
+    fn a_negative_part_of_a_salary_booking_is_no_salary() {
+        let (_d, v, ids) = vault_with(&[("Arbeitgeber", 200_00, "Gehalt Maerz", None)]);
+        // from a stranger, not the own account `vault_with` gives every booking
+        v.db()
+            .unwrap()
+            .execute(
+                "UPDATE transactions SET counterparty_iban = '' WHERE id = ?1",
+                [ids[0]],
+            )
+            .unwrap();
+        v.set_transaction_splits(
+            ids[0],
+            vec![uncategorized_part(250_00), uncategorized_part(-50_00)],
+        )
+        .unwrap();
+        let page = v.list_transactions(BookingFilter::default()).unwrap();
+        assert_eq!((page.income_cents, page.expense_cents), (250_00, -50_00));
+        assert_eq!(page.transactions[0].split_count, 2);
+    }
+
     /// A sale in a category that counts as consumption stays an investment, not a refund.
     #[test]
     fn security_sale_in_a_consumption_category_stays_an_investment() {
@@ -3726,6 +4005,28 @@ mod own_transfer_tests {
         assert_eq!(flow_of(&v, ids[0]), FlowKind::Investment);
         let page = v.list_transactions(BookingFilter::default()).unwrap();
         assert_eq!(page.expense_cents, 0);
+    }
+
+    /// A split part takes the security-category rules by its own category's name (#2885):
+    /// money into a sale category is an investment, only the other part counts (as a refund).
+    #[test]
+    fn split_parts_follow_their_security_category_name() {
+        let (_d, v, ids) = vault_with(&[("Depotbank", 100_00, "Gutschrift", None)]);
+        let cat = |name: &str| {
+            v.create_category(name.into(), None, "tag".into(), "".into())
+                .unwrap()
+        };
+        let (sales, other) = (cat("Wertpapierverkäufe"), cat("Sonstiges"));
+        let part = |category_id, amount_cents| crate::models::TransactionSplitInput {
+            uuid: None,
+            category_id: Some(category_id),
+            amount_cents,
+            note: String::new(),
+        };
+        v.set_transaction_splits(ids[0], vec![part(sales, 60_00), part(other, 40_00)])
+            .unwrap();
+        let page = v.list_transactions(BookingFilter::default()).unwrap();
+        assert_eq!((page.expense_cents, page.income_cents), (40_00, 0));
     }
 
     /// The rules apply to each part of a split booking.

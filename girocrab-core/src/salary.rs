@@ -42,7 +42,12 @@ static KEYWORDS: LazyLock<Regex> = LazyLock::new(|| {
 
 /// Pure signal check without user context (flag / marked IBANs).
 pub fn salary_signal(b: &Booking) -> bool {
-    if b.amount_cents <= 0 {
+    salary_signal_amount(b, b.amount_cents)
+}
+
+/// [`salary_signal`] for an amount other than the booking's: one part of a split booking.
+fn salary_signal_amount(b: &Booking, amount_cents: i64) -> bool {
+    if amount_cents <= 0 {
         return false;
     }
     let code = b.purpose_code.trim().to_ascii_uppercase();
@@ -57,11 +62,20 @@ pub fn salary_signal(b: &Booking) -> bool {
 
 /// Full decision incl. the user's flag and IBANs the user marked as salary source.
 pub fn is_salary(b: &Booking, marked_ibans: &HashSet<String>) -> bool {
+    is_salary_amount(b, b.amount_cents, marked_ibans)
+}
+
+/// `is_salary` for an amount other than the booking's: one part of a split booking.
+pub(crate) fn is_salary_amount(
+    b: &Booking,
+    amount_cents: i64,
+    marked_ibans: &HashSet<String>,
+) -> bool {
     match b.salary_flag {
-        Some(f) => f && b.amount_cents > 0,
+        Some(f) => f && amount_cents > 0,
         None => {
-            salary_signal(b)
-                || (b.amount_cents > 0
+            salary_signal_amount(b, amount_cents)
+                || (amount_cents > 0
                     && !b.counterparty_iban.is_empty()
                     && marked_ibans.contains(&normalize_iban(&b.counterparty_iban)))
         }
@@ -215,6 +229,17 @@ mod tests {
         ];
         // must not panic (debug) or wrap to a negative total (release)
         let _ = derive_cycle(&list, today);
+    }
+
+    /// A split booking's part takes the salary signal only for its own amount: the
+    /// negative part of a salary booking with "Gehalt" in its purpose is no salary.
+    #[test]
+    fn a_negative_part_of_a_salary_booking_is_no_salary() {
+        let whole = b(1, "2026-03-27", 300_000, "DE02120300000000202051", "Gehalt");
+        assert!(salary_signal(&whole));
+        assert!(is_salary_amount(&whole, 300_000, &HashSet::new()));
+        assert!(!is_salary_amount(&whole, -50_000, &HashSet::new()));
+        assert!(!is_salary_amount(&whole, 0, &HashSet::new()));
     }
 
     fn b(id: i64, date: &str, cents: i64, iban: &str, purpose: &str) -> Booking {
