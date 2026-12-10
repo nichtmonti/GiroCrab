@@ -285,14 +285,17 @@ fn filters_and_cursor_are_validated() {
 fn search_cannot_probe_hidden_fields() {
     let (_d, v) = demo();
     let giro = account_id(&v, "Musterbank Girokonto");
-    // "INGB" / "DE89" would match hidden IBANs, "Miete" hidden purposes.
+    // "INGB" / "DE89" would match hidden IBANs, "Miete" hidden purposes; a term
+    // could also match a hidden note of a booking or of one of its parts.
     for hidden in [
         |s: &mut ShareScope| s.share_account_numbers = false,
         |s: &mut ShareScope| s.share_purpose = false,
         |s: &mut ShareScope| s.share_counterparty = false,
+        |s: &mut ShareScope| s.share_notes = false,
     ] {
         share(&v, &[giro], |s| {
             s.share_account_numbers = true;
+            s.share_notes = true;
             hidden(s);
         });
         for q in ["Miete", "INGB", "DE89"] {
@@ -302,7 +305,10 @@ fn search_cannot_probe_hidden_fields() {
             );
         }
     }
-    share(&v, &[giro], |s| s.share_account_numbers = true);
+    share(&v, &[giro], |s| {
+        s.share_account_numbers = true;
+        s.share_notes = true;
+    });
     ok(&v, "transactions", json!({ "search": "DE89" }));
     ok(&v, "transactions", json!({ "search": "Miete" }));
 }

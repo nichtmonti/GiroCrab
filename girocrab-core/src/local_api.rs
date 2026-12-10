@@ -893,15 +893,20 @@ fn parse_cursor(cursor: &str) -> ApiResult<(String, i64)> {
 
 /// The booking search also matches the fields the scope can hide (counterparty,
 /// purpose, own and counterparty IBANs and account numbers, also with
-/// letters-only terms such as a bank code), so it needs all of them shared.
+/// letters-only terms such as a bank code, and the notes of a booking and of its
+/// parts), so it needs all of them shared.
 fn check_search(scope: &ShareScope, search: Option<String>) -> ApiResult<Option<String>> {
     let Some(q) = search.filter(|s| !s.trim().is_empty()) else {
         return Ok(None);
     };
-    if !(scope.share_counterparty && scope.share_purpose && scope.share_account_numbers) {
+    if !(scope.share_counterparty
+        && scope.share_purpose
+        && scope.share_account_numbers
+        && scope.share_notes)
+    {
         return Err(ApiError::new(
             ApiErrorCode::NotShared,
-            "search needs counterparty, purpose and account numbers to be shared",
+            "search needs counterparty, purpose, account numbers and notes to be shared",
         ));
     }
     Ok(Some(q))

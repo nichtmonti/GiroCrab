@@ -98,7 +98,7 @@ struct ExternalAccessSettings: View {
             Toggle("Verwendungszweck und Buchungstext", isOn: field(\.sharePurpose))
             Toggle("IBANs und Kontonummern", isOn: field(\.shareAccountNumbers))
             Toggle("Notizen", isOn: field(\.shareNotes))
-            Text("Beträge, Daten, Kategorien und Salden werden immer geteilt. Ohne IBANs und Kontonummern werden auch lange Ziffernfolgen in Texten unkenntlich gemacht. Die Suche steht nur zur Verfügung, wenn die ersten drei Felder geteilt sind.")
+            Text("Beträge, Daten, Kategorien und Salden werden immer geteilt. Ohne IBANs und Kontonummern werden auch lange Ziffernfolgen in Texten unkenntlich gemacht. Die Suche steht nur zur Verfügung, wenn alle vier Felder geteilt sind.")
                 .appFont(.callout).foregroundStyle(.secondary)
         } header: { Text("Geteilte Felder").appSectionHeader() }
     }
