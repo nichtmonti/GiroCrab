@@ -648,12 +648,7 @@ impl Vault {
         } else {
             None
         };
-        let split: Vec<i64> = rows
-            .iter()
-            .filter(|t| !t.parts.is_empty())
-            .map(|t| t.id)
-            .collect();
-        let flows = self.split_part_flows(&db, &split, Some(&shared))?;
+        let flows = self.entry_flows(&db, &rows, Some(&shared))?;
         Ok(ApiTransactionPage {
             transactions: rows
                 .iter()
@@ -694,8 +689,7 @@ impl Vault {
             ..Default::default()
         };
         let bookings = self.booking_page_after(&db, &filter, &accounts, &shared, None, 0)?;
-        let ids: Vec<i64> = bookings.iter().map(|t| t.id).collect();
-        let parts = self.split_part_flows(&db, &ids, Some(&shared))?;
+        let entries = self.entry_flows(&db, &bookings, Some(&shared))?;
         let mut totals: BTreeMap<String, ApiCurrencyTotals> = BTreeMap::new();
         for t in bookings {
             let e = totals
@@ -707,8 +701,7 @@ impl Vault {
                     booking_count: 0,
                 });
             e.booking_count += 1;
-            let whole = [(String::new(), t.flow, t.amount_cents)];
-            for &(_, flow, cents) in parts.get(&t.id).map_or(&whole[..], Vec::as_slice) {
+            for &(_, flow, cents) in entries.get(&t.id).map_or(&[][..], Vec::as_slice) {
                 match kpi_side(flow, cents) {
                     KpiSide::Income => e.income_cents += cents,
                     KpiSide::Expense => e.expense_cents -= cents,
@@ -951,14 +944,14 @@ fn is_calendar_date(s: &str) -> bool {
         .any(|d| (1900..=2100).contains(&d.year()))
 }
 
-/// `part_flows`: the flows of a split booking's parts by uuid (`split_part_flows`).
+/// `part_flows`: the flows of a booking's entries by uuid (`Vault::entry_flows`).
 fn api_transaction(
     scope: &ShareScope,
     t: &Booking,
-    part_flows: Option<&Vec<(String, FlowKind, i64)>>,
+    part_flows: Option<&Vec<(Option<String>, FlowKind, i64)>>,
 ) -> ApiTransaction {
     let part_flow = |uuid: &str| {
-        let found = part_flows.and_then(|f| f.iter().find(|(u, _, _)| u == uuid));
+        let found = part_flows.and_then(|f| f.iter().find(|(u, _, _)| u.as_deref() == Some(uuid)));
         // both come from the same stored parts; the booking's flow is only a fallback
         debug_assert!(found.is_some(), "no flow for part {uuid}");
         found.map_or(t.flow, |(_, flow, _)| *flow)

@@ -11,7 +11,7 @@ use rusqlite::params_from_iter;
 use crate::error::CoreError;
 use crate::models::BookingFilter;
 use crate::vault::Vault;
-use crate::vault::bookings::filters_by_class;
+use crate::vault::bookings::{SumsScope, filters_by_class, sum_account_count};
 
 /// Bookings and their sum for one tag (or for the untagged bookings).
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
@@ -67,26 +67,17 @@ impl Vault {
             self.kept_shares(&db, &filter)?
         } else {
             let (cte, where_sql, args, share_sql) = self.filter_clauses(&db, &filter)?;
+            let scope = SumsScope::every_booking(sum_account_count(&filter.account_ids));
             let mut stmt = db.prepare(&format!(
                 "{cte}SELECT t.id, {share_sql}, t.currency {FROM_SQL} WHERE {where_sql}"
             ))?;
-            let account_count = if filter.account_ids.len() <= 1 {
-                filter.account_ids.len()
-            } else {
-                filter
-                    .account_ids
-                    .iter()
-                    .copied()
-                    .collect::<std::collections::HashSet<_>>()
-                    .len()
-            };
             let rows = stmt.query_map(params_from_iter(args.iter().map(|b| b.as_ref())), |r| {
                 let id: i64 = r.get(0)?;
                 let share: i64 = r.get(1)?;
                 let currency: String = r.get(2)?;
                 // counts stay complete (matching `BookingPage.total_count`); sums skip
                 // non-EUR currencies over multi-account selections (#569, #2335).
-                let sum_share = if crate::planning::counts_in_sums(account_count, &currency) {
+                let sum_share = if scope.counts_currency(&currency) {
                     share
                 } else {
                     0

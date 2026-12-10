@@ -10,6 +10,7 @@ use crate::i18n::{tr, trf};
 use crate::iban::normalize_iban;
 use crate::models::*;
 use crate::vault::Vault;
+use crate::vault::bookings::{SumsScope, sums_over_totals};
 
 pub(crate) mod parts;
 mod split_ids;
@@ -337,10 +338,11 @@ impl Vault {
             .ok_or_else(|| CoreError::invalid(tr("Ungültiger Cashflow-Zeitraum.")))?;
         let ids = account_ids.unwrap_or_default();
         let db = self.db()?;
-        let allowed = if respect_in_total {
-            Some(crate::user_groups::total_account_ids(&db)?)
+        // the whole total set, not narrowed by the selection: `filter_sql` scopes the refunds
+        let scope = if respect_in_total {
+            sums_over_totals(&db, ids.len())?
         } else {
-            None
+            SumsScope::every_booking(ids.len())
         };
         let filter = BookingFilter {
             account_ids: ids.clone(),
@@ -351,15 +353,12 @@ impl Vault {
         };
         let mut results = Vec::new();
         self.visit_bookings(&db, &filter, |parts, booking| {
-            if !allowed
-                .as_ref()
-                .is_none_or(|set| set.contains(&booking.account_id))
-                || !counts_in_sums(ids.len(), &booking.currency)
-            {
+            if !scope.counts(booking.account_id, &booking.currency) {
                 return;
             }
             let mut contribution = 0i64;
-            for &(flow, amount) in parts {
+            for e in parts {
+                let (flow, amount) = (e.flow, e.share);
                 match (income, kpi_side(flow, amount)) {
                     (true, KpiSide::Income) => {
                         contribution = contribution.saturating_add(amount);
@@ -564,10 +563,10 @@ pub(crate) fn cashflow_for(
     // one guard for both reads, so a merge committing in between can never
     // combine old eligibility with new booking amounts
     let db = v.db()?;
-    let allowed: Option<std::collections::HashSet<i64>> = if respect_in_total {
-        Some(crate::user_groups::total_account_ids(&db)?)
+    let scope = if respect_in_total {
+        sums_over_totals(&db, account_ids.len())?
     } else {
-        None
+        SumsScope::every_booking(account_ids.len())
     };
     // the same totals set scopes the netted refunds (#714): a refund on an account left out of
     // the totals does not reduce a purchase in them
@@ -579,14 +578,9 @@ pub(crate) fn cashflow_for(
     };
     let mut acc: HashMap<String, (i64, i64)> = HashMap::new();
     v.visit_bookings(&db, &filter, |parts, b| {
-        // other currencies are never added to the sums, unless one account is
-        // selected (#1049); in a totals context only the effective total set
-        // contributes (#337) — a directly requested account is a proof view
-        if !allowed
-            .as_ref()
-            .is_none_or(|set| set.contains(&b.account_id))
-            || !counts_in_sums(account_ids.len(), &b.currency)
-        {
+        // whether the booking enters the sums is the scope's (#1049, #337): other
+        // currencies and, in a totals context, accounts outside the effective total set
+        if !scope.counts(b.account_id, &b.currency) {
             return;
         }
         // the KPI shares: the amount, without linked refunds when they are left out;
@@ -607,11 +601,11 @@ pub(crate) fn cashflow_for(
         };
         let Some(key) = key else { return };
         let e = acc.entry(key).or_default();
-        for &(flow, amt) in parts {
-            match kpi_side(flow, amt) {
-                KpiSide::Income => e.0 = e.0.saturating_add(amt),
+        for entry in parts {
+            match kpi_side(entry.flow, entry.share) {
+                KpiSide::Income => e.0 = e.0.saturating_add(entry.share),
                 // net: refunds reduce the expenses of their period
-                KpiSide::Expense => e.1 = e.1.saturating_sub(amt),
+                KpiSide::Expense => e.1 = e.1.saturating_sub(entry.share),
                 KpiSide::Neutral => {}
             }
         }

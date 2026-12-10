@@ -135,15 +135,15 @@ impl Vault {
         // chose so (#714), within the totals set like the tiles and the cashflow card.
         let (all, merchants, flows, marked): (Vec<Booking>, _, Vec<Vec<(FlowKind, i64)>>, _) = {
             let db = self.db()?;
-            let allowed = crate::user_groups::total_account_ids(&db)?;
+            let scope = crate::vault::bookings::sums_over_totals(&db, 0)?;
             let filter = BookingFilter {
                 respect_in_total: true,
                 ..Default::default()
             };
             let (mut all, mut flows) = (Vec::new(), Vec::new());
             self.visit_bookings(&db, &filter, |parts, b| {
-                if allowed.contains(&b.account_id) {
-                    flows.push(parts.to_vec());
+                if scope.has(b.account_id) {
+                    flows.push(parts.iter().map(|e| (e.flow, e.share)).collect());
                     all.push(b);
                 }
             })?;
