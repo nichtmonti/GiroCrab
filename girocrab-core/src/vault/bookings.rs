@@ -34,16 +34,6 @@ fn is_account_number_query(compact: &str) -> bool {
     compact.chars().all(|c| c.is_ascii_digit())
 }
 
-/// WHERE clause "booking `t` belongs to the categories `cat_match`" (e.g. `= ?3`,
-/// `IS NULL`), split-aware like `planning::effective_sql`: an unsplit booking by
-/// its own category, a split booking only by the categories of its parts.
-fn category_match_sql(cat_match: &str) -> String {
-    format!(
-        "((t.category_id {cat_match} AND NOT EXISTS (SELECT 1 FROM transaction_splits sp WHERE sp.transaction_id = t.id)) \
-         OR EXISTS (SELECT 1 FROM transaction_splits sp WHERE sp.transaction_id = t.id AND sp.category_id {cat_match}))"
-    )
-}
-
 /// The specific MoneyMoney category used for security purchases. Match complete
 /// category components to avoid reclassifying unrelated purchases or savings.
 fn is_imported_security_purchase_category(path: &str) -> bool {
@@ -914,22 +904,15 @@ impl Vault {
         };
         let share_sql = match &cat_match {
             Some(m) => {
-                wh.push(category_match_sql(m));
-                let (part, whole) = match &refund_scope {
-                    Some(scope) => (
-                        format!(" - refund_offset(t.id, sp.uuid, {scope})"),
-                        format!(" - refund_offset(t.id, '', {scope})"),
-                    ),
-                    None => (String::new(), String::new()),
-                };
+                wh.push(crate::planning::entry_sql::category_match(m));
+                let scope = refund_scope.as_deref();
                 format!(
-                    "COALESCE((SELECT SUM(sp.amount_cents{part}) FROM transaction_splits sp WHERE sp.transaction_id = t.id AND sp.category_id {m}), t.amount_cents{whole})"
+                    "COALESCE((SELECT SUM({}) FROM transaction_splits sp WHERE sp.transaction_id = t.id AND sp.category_id {m}), {})",
+                    crate::planning::entry_sql::part_amount("sp", scope),
+                    crate::planning::entry_sql::whole_amount(scope)
                 )
             }
-            None => match &refund_scope {
-                Some(scope) => format!("t.amount_cents - refund_offset_total(t.id, {scope})"),
-                None => "t.amount_cents".to_string(),
-            },
+            None => crate::planning::entry_sql::whole_amount_total(refund_scope.as_deref()),
         };
         if let Some(from) = filter.date_from.as_ref().filter(|s| !s.is_empty()) {
             args.push(Box::new(from.clone()));
@@ -1066,10 +1049,7 @@ impl Vault {
         }
         // A split part's share (#1662): its amount minus the refunds netted on that part;
         // under a category filter only the parts of that category.
-        let part_share_sql = match &refund_scope {
-            Some(scope) => format!("sp.amount_cents - refund_offset(t.id, sp.uuid, {scope})"),
-            None => "sp.amount_cents".into(),
-        };
+        let part_share_sql = crate::planning::entry_sql::part_amount("sp", refund_scope.as_deref());
         let mut part_condition = cat_match
             .as_ref()
             .map(|m| format!(" AND sp.category_id {m}"))
@@ -1632,7 +1612,7 @@ impl Vault {
     }
 
     /// Ids of the categories that hold bookings of the booking `scope`, matched like
-    /// `category_match_sql`: an unsplit booking by its own category, a split booking only by
+    /// `planning::entry_sql::category_match`: an unsplit booking by its own category, a split booking only by
     /// the categories of its parts in the scope (its own category then holds none of it). The
     /// sidebar shows them while the filter is on, so no category is picked blind and ends in
     /// "Keine Buchungen". Reads ids and categories against `booking_classes`, which a list of

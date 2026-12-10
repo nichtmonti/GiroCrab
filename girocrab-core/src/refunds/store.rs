@@ -267,11 +267,7 @@ fn survivor_part(
         return Ok(None);
     }
     let parts = conn
-        .prepare_cached(
-            "SELECT uuid,amount_cents FROM main.transaction_splits WHERE transaction_id=?1
-        UNION ALL SELECT '',amount_cents FROM main.transactions WHERE id=?1
-        AND NOT EXISTS(SELECT 1 FROM main.transaction_splits WHERE transaction_id=?1)",
-        )?
+        .prepare_cached(&crate::planning::entry_sql::entries_sql("main."))?
         .query_map([survivor], |r| {
             Ok((r.get::<_, String>(0)?, r.get::<_, i64>(1)?))
         })?
