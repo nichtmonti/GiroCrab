@@ -795,3 +795,67 @@ fn merge_takes_over_split_part_loan_links_and_exclusions() {
         950_00
     );
 }
+
+/// Both public setters keep their own rules, and `link_map` holds each entry's
+/// link: a whole-booking link stays under `""` after the booking was split.
+#[test]
+fn one_link_map_keeps_whole_and_part_entries_apart() {
+    let (v, _p) = temp_vault();
+    let (_, rates, rewe) = seed(&v);
+    let loan_a = v
+        .create_manual_loan(setup("2026-08-01", 1_000_00, None, ""))
+        .unwrap();
+
+    let part = |amount_cents| crate::models::TransactionSplitInput {
+        uuid: None,
+        category_id: None,
+        amount_cents,
+        note: String::new(),
+    };
+    v.set_transaction_splits(rewe, vec![part(-30_00), part(-20_00)])
+        .unwrap();
+    let p1 = v.list_transaction_splits(rewe).unwrap()[0].uuid.clone();
+    v.set_split_part_loan(rewe, p1.clone(), Some(loan_a))
+        .unwrap();
+
+    // a split booking is refused as a whole, its unknown part is not found
+    let err = v.set_booking_loan(rewe, Some(loan_a)).unwrap_err();
+    assert!(matches!(err, CoreError::InvalidInput { .. }), "{err:?}");
+    assert!(err.to_string().contains("Aufgeteilte Buchungen"));
+    let err = v
+        .set_split_part_loan(rewe, "does-not-exist".into(), Some(loan_a))
+        .unwrap_err();
+    assert!(matches!(err, CoreError::NotFound { .. }), "{err:?}");
+    // a blank part uuid names no part, and never the whole booking
+    let err = v
+        .set_split_part_loan(rates[0], "  ".into(), Some(loan_a))
+        .unwrap_err();
+    assert!(matches!(err, CoreError::InvalidInput { .. }), "{err:?}");
+    assert!(
+        !v.list_loan_links()
+            .unwrap()
+            .iter()
+            .any(|l| l.transaction_id == rates[0] && !l.by_rule)
+    );
+
+    // a whole-booking link of a booking split later (bypassing the guard) stays
+    // the booking's own and is not dropped from the map
+    v.set_booking_loan(rates[0], Some(loan_a)).unwrap();
+    v.db()
+        .unwrap()
+        .execute(
+            "INSERT INTO transaction_splits(transaction_id, amount_cents, uuid, position)
+             VALUES (?1, -150_00, 'r1', 0), (?1, -150_00, 'r2', 1)",
+            [rates[0]],
+        )
+        .unwrap();
+    let links = link_map(&v.db().unwrap()).unwrap();
+    let linked = |id: i64, uuid: &str| {
+        links
+            .get(&id)
+            .is_some_and(|l| l.contains(&(uuid.to_string(), loan_a)))
+    };
+    assert!(linked(rates[0], ""));
+    assert!(!linked(rewe, ""));
+    assert!(linked(rewe, &p1));
+}

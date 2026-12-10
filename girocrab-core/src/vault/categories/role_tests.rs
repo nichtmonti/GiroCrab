@@ -981,7 +981,10 @@ fn category_roles_preserve_legacy_builtin_classification_and_kpis() {
                 if is_own {
                     legacy = FlowKind::Transfer;
                 }
-                if loan_links.contains_key(&b.id) {
+                if loan_links
+                    .get(&b.id)
+                    .is_some_and(|l| l.iter().any(|(u, _)| u.is_empty()))
+                {
                     legacy = FlowKind::Loan;
                 }
                 legacy

@@ -411,9 +411,9 @@ pub(super) struct BookingFinisher {
     own_ibans: HashSet<String>,
     /// Both legs of detected bank ↔ payment-service transfers (#302).
     pair_transfers: HashSet<i64>,
-    loan_links: HashMap<i64, i64>,
-    /// Split-part links indexed by `transaction_id` → `(part_uuid, loan_account_id)` (#2345).
-    part_loan_links: HashMap<i64, Vec<(String, i64)>>,
+    /// Live loan links per booking: `(part_uuid, loan_account_id)`, `""` for the
+    /// whole booking (#2345 for parts).
+    loan_links: HashMap<i64, Vec<(String, i64)>>,
     paypal_accounts: HashSet<i64>,
     /// Merchant recognition with the user's changes (#1373).
     merchants: Arc<MerchantRules>,
@@ -457,7 +457,6 @@ impl BookingFinisher {
                 .collect::<Result<_, _>>()?
         };
         let loan_links = crate::loans::link_map(db)?;
-        let part_loan_links = crate::loans::part_link_map(db)?;
         let salary_ibans = crate::salary::marked_salary_ibans(db)?;
         let overrides = crate::insights::load_overrides(db)?;
         // Own IBANs: uncategorised bookings to / from them are transfers (Issue #94).
@@ -490,7 +489,6 @@ impl BookingFinisher {
             own_ibans,
             pair_transfers,
             loan_links,
-            part_loan_links,
             paypal_accounts,
             merchants,
         })
@@ -533,7 +531,7 @@ impl BookingFinisher {
             EntryFacts {
                 salary_part: self.salary_parts.contains(&t.id),
                 pair_transfer: self.pair_transfers.contains(&t.id),
-                loan: self.loan_links.get(&t.id).copied(),
+                loan: self.entry_loan(t.id, ""),
             },
             visible,
         );
@@ -637,11 +635,7 @@ impl BookingFinisher {
             .and_then(|c| self.category_roles.get(&c))
             .map(|&(role, _)| role);
         let classified = text_flow(t, part.amount_cents, role, kind);
-        let loan = self
-            .part_loan_links
-            .get(&t.id)
-            .and_then(|v| v.iter().find(|(u, _)| u == &part.uuid))
-            .map(|(_, loan)| *loan);
+        let loan = self.entry_loan(t.id, &part.uuid);
         self.entry_flow(
             t,
             classified,
@@ -657,10 +651,21 @@ impl BookingFinisher {
         .0
     }
 
+    /// The live loan link of one entry of a booking (`part_uuid` empty for the
+    /// whole booking).
+    fn entry_loan(&self, transaction_id: i64, part_uuid: &str) -> Option<i64> {
+        self.loan_links
+            .get(&transaction_id)?
+            .iter()
+            .find(|(u, _)| u == part_uuid)
+            .map(|(_, loan)| *loan)
+    }
+
     fn has_hidden_part_loan(&self, transaction_id: i64, visible: &[i64]) -> bool {
-        self.part_loan_links
-            .get(&transaction_id)
-            .is_some_and(|v| v.iter().any(|(_, loan)| !visible.contains(loan)))
+        self.loan_links.get(&transaction_id).is_some_and(|v| {
+            v.iter()
+                .any(|(u, loan)| !u.is_empty() && !visible.contains(loan))
+        })
     }
 
     /// The flow of one entry of the booking `t` (the whole booking or one of its parts) from
@@ -1357,8 +1362,8 @@ impl Vault {
         let mut finisher: Option<Arc<BookingFinisher>> = None;
         let hidden_loan = if let Some(v) = visible {
             let f = self.booking_finisher(db)?;
-            let hidden = !f.part_loan_links.is_empty()
-                && ids.iter().any(|id| f.has_hidden_part_loan(*id, v));
+            let hidden =
+                !f.loan_links.is_empty() && ids.iter().any(|id| f.has_hidden_part_loan(*id, v));
             finisher = Some(f);
             hidden
         } else {
