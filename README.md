@@ -25,8 +25,8 @@ Stand 25.12.2026 · Öffentlich · Separater Branch `worklog`
 
 - [x] Core: Übernahme bestehender Tags, Abgleich, Summen, Filter und gemeinsame Anzeige. Beim Aufheben bleiben die Tags erhalten. Apple und Linux unterstützen die Bearbeitung je Teil in der Detailansicht.
 - [ ] [#3892](https://github.com/GiroCrab/GiroCrab/pull/3892) abwarten. Die lokale API liest Tags je Teil bereits. Erst der PR ermöglicht die explizite Angabe in `set_splits`.
-- [ ] Eigene Zusage für Apple: Tags direkt im Aufteilen-Dialog bearbeiten. Änderungen im Entwurf halten, beim Abbrechen verwerfen und mit der Aufteilung gemeinsam speichern. Für neue Teile gibt es vor dem Speichern noch keine UUID.
-- [ ] Kategorieübernahme aus der Anfrage klären. Apple und Linux belegen nur den ersten Teil vor. Windows startet mit leeren Zeilen. Ziel bei einer neuen Aufteilung: Originalkategorie für alle Teile als Vorgabe, ausdrückliche Änderungen und bestehende Aufteilungen erhalten.
+- [ ] Für die nächste Mac-Sitzung (SwiftUI): Tags direkt im Aufteilen-Dialog bearbeiten. Änderungen im Entwurf halten, beim Abbrechen verwerfen und mit der Aufteilung gemeinsam speichern. Für neue Teile gibt es vor dem Speichern noch keine UUID.
+- **Kategorievorgabe beibehalten** — Apple und Linux übernehmen die Kategorie für den Restbetrag. Weitere Teile bleiben bewusst leer ([#3151](https://github.com/GiroCrab/GiroCrab/issues/3151)). Die abweichende Idee aus #2773 ist kein Fehler. Bereits gesetzte Tags werden weiter vererbt, damit die Tag-Summen stabil bleiben.
 - [ ] Windows: Tags je Teil bearbeiten. Die bisherige Aktion für ganze Buchungen ändert die Zeile vor der Antwort des Core. Prüfen, ob nach Ablehnung eine falsche Anzeige bleibt. [#3147](https://github.com/GiroCrab/GiroCrab/issues/3147) deckt diesen Editor nicht ab.
 - [ ] Android: Bearbeitung je Teil im Android-Plan mit tilllt abstimmen. Keine eigene Android-Implementierung eingeplant.
 
