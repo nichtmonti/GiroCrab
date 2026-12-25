@@ -8,7 +8,7 @@ Stand 25.12.2026 · Öffentlich · Separater Branch `worklog`
 
 | PR | Stand | Nächster Schritt |
 |---|---|---|
-| [#3892](https://github.com/GiroCrab/GiroCrab/pull/3892) · Tags je Teil | Offen · [#2773](https://github.com/GiroCrab/GiroCrab/issues/2773) | Nach Merge die API im Issue abhaken. Bearbeitung auf Windows und Android getrennt prüfen. |
+| [#3892](https://github.com/GiroCrab/GiroCrab/pull/3892) · Tags je Teil | Offen · [#2773](https://github.com/GiroCrab/GiroCrab/issues/2773) | Nach Merge die API im Issue abhaken. [Offene Punkte](#tags-je-teil) vor Abschluss klären. |
 | [#3891](https://github.com/GiroCrab/GiroCrab/pull/3891) · Android-Build | Offen · [#2646](https://github.com/GiroCrab/GiroCrab/issues/2646) | Installationshinweis korrigiert. Android-CI prüfen, dann Gradle-Prüfsumme und cargo-ndk im Tracker nachziehen. |
 | [#3893](https://github.com/GiroCrab/GiroCrab/pull/3893) · AirPlus | Offen · [#3740](https://github.com/GiroCrab/GiroCrab/issues/3740) | Nach Merge AirPlus in der Tabelle auf Core umstellen. Übrige Browserimporte einzeln prüfen. |
 | [#3894](https://github.com/GiroCrab/GiroCrab/pull/3894) · Datenschutz | Offen · [#3760](https://github.com/GiroCrab/GiroCrab/issues/3760) | Nach dem Lint die ersten Apple- und Linux-Ansichten umstellen und die Grenzwerte senken. |
@@ -18,6 +18,19 @@ Stand 25.12.2026 · Öffentlich · Separater Branch `worklog`
 - [ ] [#2171](https://github.com/GiroCrab/GiroCrab/issues/2171) **App-Protokoll** — [#3840](https://github.com/GiroCrab/GiroCrab/pull/3840) weiterverfolgen. Zwei beantwortete Review-Punkte zu SQLite-Pfaden und ausstehenden Schreibvorgängen vor Abschluss prüfen.
 - [ ] [#3510](https://github.com/GiroCrab/GiroCrab/issues/3510) **Umbuchungen** — [#3793](https://github.com/GiroCrab/GiroCrab/pull/3793) ist für neue Tresore gemergt. Schritt 1 im Tracker abhaken und vor der Migration die Reihenfolge mit [#3735](https://github.com/GiroCrab/GiroCrab/issues/3735) abgleichen.
 - [ ] **Android** — Für [#3148](https://github.com/GiroCrab/GiroCrab/issues/3148) zuerst den Fehlerfall von `selectionFlow` mit einer Umbuchung nachstellen. Im eigenen Tresor soll bei einem Fehler keine irreführende Summe erscheinen.
+
+### Tags je Teil
+
+[Anfrage #2773](https://github.com/GiroCrab/GiroCrab/issues/2773) · [Eigene Zusage](https://github.com/GiroCrab/GiroCrab/issues/2773#issuecomment-7696000689) · Codeprüfung auf `a0497398`
+
+- [x] Core: Übernahme bestehender Tags, Abgleich, Summen, Filter und gemeinsame Anzeige. Beim Aufheben bleiben die Tags erhalten. Apple und Linux unterstützen die Bearbeitung je Teil in der Detailansicht.
+- [ ] [#3892](https://github.com/GiroCrab/GiroCrab/pull/3892) abwarten. Die lokale API liest Tags je Teil bereits. Erst der PR ermöglicht die explizite Angabe in `set_splits`.
+- [ ] Eigene Zusage für Apple: Tags direkt im Aufteilen-Dialog bearbeiten. Änderungen im Entwurf halten, beim Abbrechen verwerfen und mit der Aufteilung gemeinsam speichern. Für neue Teile gibt es vor dem Speichern noch keine UUID.
+- [ ] Kategorieübernahme aus der Anfrage klären. Apple und Linux belegen nur den ersten Teil vor. Windows startet mit leeren Zeilen. Ziel bei einer neuen Aufteilung: Originalkategorie für alle Teile als Vorgabe, ausdrückliche Änderungen und bestehende Aufteilungen erhalten.
+- [ ] Windows: Tags je Teil bearbeiten. Die bisherige Aktion für ganze Buchungen ändert die Zeile vor der Antwort des Core. Prüfen, ob nach Ablehnung eine falsche Anzeige bleibt. [#3147](https://github.com/GiroCrab/GiroCrab/issues/3147) deckt diesen Editor nicht ab.
+- [ ] Android: Bearbeitung je Teil im Android-Plan mit tilllt abstimmen. Keine eigene Android-Implementierung eingeplant.
+
+**Abnahme** — 100 € mit Kategorie und „Urlaub“ in 70 € und 30 € aufteilen. Bei 30 € den Tag entfernen. Nach erneutem Öffnen zeigt die Buchung „Urlaub“ einmal, Filter und Summe zählen 70 €. Abbrechen verändert nichts. Vor Abschluss offene Plattformarbeit ausdrücklich abgrenzen und verlinken.
 
 ## Wiedervorlage
 
