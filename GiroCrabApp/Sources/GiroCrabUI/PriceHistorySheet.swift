@@ -89,7 +89,7 @@ struct PriceHistorySheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text(request.name.isEmpty ? request.position : request.name).sensitive(.labels).appFont(.headline).lineLimit(2)
+            Text(request.name.isEmpty ? request.position : request.name).sensitive(.securityNames).appFont(.headline).lineLimit(2)
             FittingScrollView { content }
             HStack {
                 Spacer()
@@ -374,7 +374,7 @@ struct SoldPositionsSection: View {
     private func row(_ sold: SoldPosition) -> some View {
         let p = sold.value
         return HStack(spacing: 10) {
-            Text(p.name.isEmpty ? p.position : p.name).sensitive(.labels).lineLimit(1)
+            Text(p.name.isEmpty ? p.position : p.name).sensitive(.securityNames).lineLimit(1)
             if let depot = sold.depot { Text(depot).sensitive().foregroundStyle(Theme.tertiary).lineLimit(1) }
             Spacer(minLength: 8)
             Text(soldText(p)).foregroundStyle(Theme.secondary).lineLimit(1).fixedSize()

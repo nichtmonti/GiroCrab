@@ -29,7 +29,7 @@ ColumnLayout {
             // as in SplitPartList: the name takes what it needs, the note the rest
             elide: Text.ElideRight; Layout.fillWidth: true; Layout.minimumWidth: 0
             Layout.maximumWidth: Math.ceil(implicitWidth)
-            Sensitive { labels: true; when: pt.named }
+            Sensitive { categoryName: true; when: pt.named }
         }
         // tells two parts of one category apart
         Text {

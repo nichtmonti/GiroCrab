@@ -71,7 +71,7 @@ ColumnLayout {
                         Text { Layout.fillWidth: true; Layout.maximumWidth: implicitWidth
                                text: row.modelData.name !== "" ? row.modelData.name : row.modelData.position
                                elide: Text.ElideRight; font.pixelSize: Theme.callout; color: Theme.text
-                               Sensitive { labels: true } }
+                               Sensitive { securityName: true } }
                         // SoldPosition.depot (#3096): named where the list spans several depots
                         Text { visible: !!row.modelData.depot; Layout.fillWidth: true; Layout.maximumWidth: implicitWidth
                                text: row.modelData.depot || ""; elide: Text.ElideRight; font.pixelSize: Theme.callout; color: Theme.tertiary

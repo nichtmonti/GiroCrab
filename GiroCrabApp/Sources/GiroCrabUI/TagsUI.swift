@@ -375,7 +375,7 @@ struct PartTags: View {
             HStack(spacing: 6) {
                 Group {
                     if part.categoryId != nil {
-                        Text(part.categoryName).sensitive(.labels)
+                        Text(part.categoryName).sensitive(.categoryNames)
                     } else {
                         Text(model.uncategorizedLabel)
                     }

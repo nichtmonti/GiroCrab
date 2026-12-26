@@ -167,7 +167,7 @@ Popup {
                         text: entry.title
                         font.pixelSize: Theme.callout + 1; color: entry.tint
                         elide: Text.ElideRight; Layout.fillWidth: true
-                        Sensitive { labels: true }
+                        Sensitive { categoryName: true }
                     }
                     SFIcon { visible: entry.selected; symbol: "checkmark"; size: 11; color: Theme.accent }
                 }

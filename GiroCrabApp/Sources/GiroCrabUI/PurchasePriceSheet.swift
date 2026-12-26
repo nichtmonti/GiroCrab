@@ -44,7 +44,7 @@ struct PurchasePriceSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text(request.name).sensitive(.labels).appFont(.headline)
+            Text(request.name).sensitive(.securityNames).appFont(.headline)
             Form {
                 TextField(label, text: $text,
                           prompt: Text("z. B. \(Money.plain(request.basis == .percentOfNominal ? 98_50 : 44_49))"))

@@ -53,7 +53,7 @@ Sheet {
             Layout.fillWidth: true; elide: Text.ElideRight
             font.pixelSize: Theme.body; font.weight: Font.Bold; color: Theme.text
             Accessible.role: Accessible.Heading
-            Sensitive { labels: true }
+            Sensitive { securityName: true }
         }
         ColumnLayout {
             Layout.fillWidth: true

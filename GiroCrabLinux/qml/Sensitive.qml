@@ -17,6 +17,14 @@ Rectangle {
     property bool amounts: false
     /// `.sensitive(.tagNames)`
     property bool tagName: false
+    property bool categoryName: false
+    property bool groupName: false
+    property bool securityName: false
+    readonly property int mask: tagName ? AppModel.redactTagNames
+        : categoryName ? AppModel.redactCategoryNames
+        : groupName ? AppModel.redactGroupNames
+        : securityName ? AppModel.redactSecurityNames
+        : labels ? AppModel.redactLabels : amounts ? AppModel.redactAmounts : AppModel.redactPersonal
     /// `.sensitive([])`: false when there is nothing personal (bank name, empty field).
     property bool when: true
 
@@ -29,7 +37,7 @@ Rectangle {
         : Math.max(6, overflows || parent.height <= 0 ? parent.paintedHeight : Math.min(parent.height, parent.paintedHeight))
 
     visible: when && parent !== null
-             && (AppModel.effectiveRedaction & (tagName ? AppModel.redactTagNames : labels ? AppModel.redactLabels : amounts ? AppModel.redactAmounts : AppModel.redactPersonal)) !== 0
+             && (AppModel.effectiveRedaction & root.mask) !== 0
     z: 100000
     radius: 3
     color: Theme.redactionFill

@@ -2304,7 +2304,7 @@ struct BookingCategoryLabel: View {
             }
             if !iconOnly {
                 Text(none ? "\(name) ▾" : name)
-                    .sensitive(.labels)
+                    .sensitive(.categoryNames)
                     .appFont(.caption2, weight: .semibold)
                     .lineLimit(1)
                     .truncationMode(.tail)
@@ -2335,7 +2335,7 @@ struct BookingCategoryLabel: View {
                 .frame(width: ledgerIconWidth)
             let name = showsPath && !booking.categoryPath.isEmpty ? booking.categoryPath : booking.categoryName
             Text(none ? model.uncategorizedLabel : name)
-                .sensitive(.labels)
+                .sensitive(.categoryNames)
                 .appFont(.callout, weight: .medium)
                 .lineLimit(ledgerIconWidth != nil && showsPath ? nil : 1)
                 .fixedSize(horizontal: false, vertical: true)
@@ -2392,7 +2392,7 @@ private struct BookingSuggestionHint: View {
            let category = model.categories.first(where: { $0.id == s.categoryId }) {
             HStack(spacing: 3) {
                 Image(systemName: "clock.arrow.circlepath").appFont(.caption)
-                Text(category.name).sensitive(.labels).appFont(.callout).lineLimit(1)
+                Text(category.name).sensitive(.categoryNames).appFont(.callout).lineLimit(1)
             }
             .foregroundStyle(RowText.secondary)
             .padding(.leading, 4)
@@ -3204,7 +3204,7 @@ struct SplitPartList: View {
             .foregroundStyle(ink)
         Group {
             if named {
-                Text(part.categoryName).sensitive(.labels)
+                Text(part.categoryName).sensitive(.categoryNames)
             } else {
                 Text(model.uncategorizedLabel)
             }

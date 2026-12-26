@@ -22,6 +22,9 @@ final class PrivacyModeTests: XCTestCase {
         XCTAssertTrue(BugReport.Options().redaction(demo: false).contains(.tagNames))
         XCTAssertTrue(PrivacyMode.redaction(enabled: true, scope: PrivacyMode.defaultScope).contains(.tagNames))
         XCTAssertFalse(ReportRedaction.labels.contains(.tagNames))
+        XCTAssertEqual(ReportRedaction.categoryNames, .labels)
+        XCTAssertEqual(ReportRedaction.groupNames, .labels)
+        XCTAssertEqual(ReportRedaction.securityNames, .labels)
     }
 
     func testPrivacyModeRedaction() {

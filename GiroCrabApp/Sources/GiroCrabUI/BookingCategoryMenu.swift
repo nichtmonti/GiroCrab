@@ -225,7 +225,7 @@ struct BookingCategoryPicker: View {
                 .accessibilityHidden(true)
             Text(title)
                 .foregroundStyle(color)
-                .sensitive(.labels)
+                .sensitive(.categoryNames)
                 .lineLimit(1)
             Spacer(minLength: 4)
             if selected {

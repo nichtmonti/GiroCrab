@@ -136,7 +136,7 @@ struct DuplicatesSheet: View {
         VStack(alignment: .leading, spacing: 2) {
             HStack(spacing: 4) {
                 Image(systemName: "folder").accessibilityHidden(true)
-                Text(s.categoryName.isEmpty ? String(localized: "Ohne Kategorie") : s.categoryName).sensitive(.labels)
+                Text(s.categoryName.isEmpty ? String(localized: "Ohne Kategorie") : s.categoryName).sensitive(.categoryNames)
                 if !s.categoryName.isEmpty {
                     Text(s.categoryByHand ? LocalizedStringKey("(von Hand)") : LocalizedStringKey("(Regel)"))
                         .foregroundStyle(Theme.tertiary)

@@ -43,7 +43,7 @@ Sheet {
 
         Text { Layout.fillWidth: true; text: sheet.request ? sheet.request.name : ""; font.pixelSize: Theme.body; font.weight: Font.DemiBold
                color: Theme.text; wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight
-               Sensitive { labels: true } }
+               Sensitive { securityName: true } }
 
         BusyIndicator { visible: sheet.loadState === "loading"; running: visible; Layout.alignment: Qt.AlignHCenter
                         Layout.preferredHeight: 200; implicitWidth: 20; padding: 0 }

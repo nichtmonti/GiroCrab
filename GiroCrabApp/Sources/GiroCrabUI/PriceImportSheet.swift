@@ -35,7 +35,7 @@ struct PriceImportSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text("Kurse importieren").appFont(.headline)
-            Text(name).sensitive(.labels).appFont(.callout).foregroundStyle(Theme.secondary).lineLimit(2)
+            Text(name).sensitive(.securityNames).appFont(.callout).foregroundStyle(Theme.secondary).lineLimit(2)
             FittingScrollView {
                 if let source = draft.source, draft.asksCurrency || draft.choice != nil || draft.loading || draft.error == nil { chosen(source) } else { steps }
                 if draft.asksCurrency { currencyPicker }

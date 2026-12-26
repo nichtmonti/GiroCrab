@@ -36,7 +36,7 @@ struct StoredPricesSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text("Gespeicherte Kurse").appFont(.headline)
-            Text(name).sensitive(.labels).appFont(.callout).foregroundStyle(Theme.secondary).lineLimit(2)
+            Text(name).sensitive(.securityNames).appFont(.callout).foregroundStyle(Theme.secondary).lineLimit(2)
             Text(coin ? "Nachgeladene, importierte und von Hand eingetragene Kurse. Ein von Hand eingetragener Kurs gilt auch nach dem nächsten Import oder Nachladen weiter."
                 : "Importierte und von Hand eingetragene Kurse. Ein von Hand eingetragener Kurs gilt auch nach dem nächsten Import weiter.")
                 .appFont(.caption).foregroundStyle(Theme.secondary).fixedSize(horizontal: false, vertical: true)

@@ -222,7 +222,7 @@ private struct CategoryManagerRow: View {
                 .foregroundStyle(Color.readable(hex: category.colorHex))
                 .frame(width: 22)
                 .padding(.leading, CGFloat(category.depth) * 14)
-            Text(category.name).lineLimit(1).sensitive(.labels)
+            Text(category.name).lineLimit(1).sensitive(.categoryNames)
             Spacer(minLength: 4)
         }
         .frame(minHeight: rowHeight)
@@ -301,7 +301,7 @@ struct CategoryDetailEditor: View {
                     TextField("Name", text: $name)
                         .focused($focus, equals: .name)
                         .onSubmit(commitName)
-                        .sensitive(.labels) // the category's name
+                        .sensitive(.categoryNames) // the category's name
                     LabeledContent("Symbol & Farbe") {
                         Button { iconColorOpen = true } label: {
                             Image(systemName: c.sfSymbol)
@@ -327,7 +327,7 @@ struct CategoryDetailEditor: View {
                             Text(verbatim: String(repeating: "\u{2003}", count: Int(t.depth)) + t.name).tag(Int64?.some(t.id))
                         }
                     }
-                    .sensitive(.labels) // another category's name
+                    .sensitive(.categoryNames) // another category's name
                     if showBudgets {
                         LabeledContent("Monatsbudget") {
                             HStack(spacing: 6) {

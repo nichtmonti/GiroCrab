@@ -265,7 +265,7 @@ Sheet {
             SFIcon { symbol: glr.group.sf_symbol; size: 16; color: Theme.accent; Layout.preferredWidth: 22 }
             ColumnLayout {
                 spacing: 1; Layout.fillWidth: true
-                Text { text: glr.group.name; font.pixelSize: Theme.body; color: Theme.text; elide: Text.ElideRight; Layout.fillWidth: true; Sensitive { labels: true } }
+                Text { text: glr.group.name; font.pixelSize: Theme.body; color: Theme.text; elide: Text.ElideRight; Layout.fillWidth: true; Sensitive { groupName: true } }
                 Text { text: glr.hitCount < 0 ? AppModel.accountCountText(glr.group.accounts.length)
                            : glr.hitCount === 0 ? qsTr("Kein Treffer") : glr.hitCount === 1 ? qsTr("1 Treffer") : qsTr("%1 Treffer").arg(glr.hitCount)
                        font.pixelSize: Theme.caption; color: Theme.secondary }

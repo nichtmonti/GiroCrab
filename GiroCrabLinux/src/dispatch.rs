@@ -3846,6 +3846,8 @@ mod tests {
         let level = |data: &str| call_ok("privacy_level", json!({ "data": data }));
         assert_eq!(level("TagName"), json!("Personal"));
         assert_eq!(level("CategoryName"), json!("Label"));
+        assert_eq!(level("GroupName"), json!("Label"));
+        assert_eq!(level("SecurityName"), json!("Label"));
     }
 
     /// AppModel.loadOffMain: a batch answers in call order, stops at the first error and

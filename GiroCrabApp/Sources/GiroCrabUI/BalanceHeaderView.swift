@@ -698,7 +698,7 @@ struct StreamHeaderCard: View {
             let active = model.sidebarSelection == .uncategorized
             Button { model.toggleUncategorizedPill() } label: {
                 HStack(spacing: 3) {
-                    Text(model.uncategorizedLabel).sensitive(.labels)
+                    Text(model.uncategorizedLabel).sensitive(.categoryNames)
                     if let count = model.uncategorizedPillCount { Text(verbatim: "(\(count))") }
                 }
                 // system size like the filter pills beside it (same height as the pills with an icon)

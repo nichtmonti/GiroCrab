@@ -209,7 +209,7 @@ struct BudgetRow: View {
             Button(action: showBookings) {
                 VStack(alignment: .leading, spacing: 4) {
                     HStack {
-                        Text(s.name).appFont(.callout).foregroundStyle(Theme.text).sensitive(.labels)
+                        Text(s.name).appFont(.callout).foregroundStyle(Theme.text).sensitive(.categoryNames)
                         Spacer()
                         Text("\(Money.format(s.spentCents)) / \(Money.format(s.budgetCents))")
                             .sensitive(.amounts)
@@ -338,7 +338,7 @@ struct BudgetEditorSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text("Monatsbudget").appFont(.title3, weight: .bold)
-            Text(category?.path ?? "").foregroundStyle(BandText.secondary).sensitive(.labels)
+            Text(category?.path ?? "").foregroundStyle(BandText.secondary).sensitive(.categoryNames)
             HStack {
                 TextField(Money.plain(0), text: $text)
                     .textFieldStyle(.roundedBorder).multilineTextAlignment(.trailing)
@@ -656,7 +656,7 @@ private struct CashflowBookingDetailSheet: View {
                                     Text(row.booking.categoryName)
                                         .appFont(.caption)
                                         .foregroundStyle(Theme.secondary)
-                                        .sensitive(.labels)
+                                        .sensitive(.categoryNames)
                                 }
                             }
                             Spacer(minLength: 8)
@@ -1110,7 +1110,7 @@ struct SplitSheet: View {
             #endif
         }
         .frame(maxWidth: stacked ? .infinity : 190, alignment: .leading)
-        .sensitive(.labels)
+        .sensitive(.categoryNames)
     }
 
     @ViewBuilder private func amountField(_ p: Binding<Part>, isRest: Bool, draft: SplitDraft) -> some View {
@@ -1376,7 +1376,7 @@ private struct SplitCategoryPicker: View {
                     .accessibilityHidden(true)
                 Text(selected?.path ?? model.uncategorizedLabel)
                     .lineLimit(1)
-                    .sensitive(.labels)
+                    .sensitive(.categoryNames)
                 Spacer(minLength: 4)
                 Image(systemName: "chevron.down")
                     .appFont(.caption2)
@@ -1404,7 +1404,7 @@ private struct SplitCategoryPicker: View {
     private func popover(hits: [GiroCrabCore.Category], visibleCount: Int, selectedID: Int64) -> some View {
         VStack(spacing: 0) {
             PillSearchField(placeholder: "Kategorie suchen …", text: $query, focused: $searchFocused)
-                .sensitive(.labels)
+                .sensitive(.categoryNames)
                 .onKeyPress(.escape) {
                     handleEscape()
                     return .handled
@@ -1468,7 +1468,7 @@ private struct SplitCategoryPicker: View {
                     .foregroundStyle(color)
                     .multilineTextAlignment(.leading)
                     .fixedSize(horizontal: false, vertical: true)
-                    .sensitive(.labels)
+                    .sensitive(.categoryNames)
                 Spacer(minLength: 4)
                 if selected {
                     Image(systemName: "checkmark")

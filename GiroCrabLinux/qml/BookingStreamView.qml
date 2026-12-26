@@ -1559,7 +1559,7 @@ Rectangle {
             SFIcon { symbol: cl.none ? "questionmark.folder" : (cl.booking.category_symbol || "tag.fill"); size: 11; color: cl.tint }
             Text { text: cl.none ? SidebarModel.uncategorizedLabel : cl.booking.category_name; font.pixelSize: Theme.callout + 1; font.weight: Font.Medium; color: cl.tint; elide: Text.ElideRight
                    font.underline: trigger.activeFocus   // where the keyboard focus is
-                   Sensitive { labels: true } }   // also a custom „Ohne Kategorie“ label (#597)
+                   Sensitive { categoryName: true } }   // also a custom „Ohne Kategorie“ label (#597)
             SFIcon { symbol: "chevron.down"; size: 9; color: cl.tint }
         }
         // BookingListView.swift › BookingSuggestionHint (#664): the history's suggestion behind
@@ -1572,7 +1572,7 @@ Rectangle {
             Accessible.name: parent.suggested ? qsTr("Vorschlag: %1").arg(AppModel.masking(parent.suggested.name, AppModel.redactLabels)) : ""
             SFIcon { symbol: "clock.arrow.circlepath"; size: 11; color: Theme.secondary }
             Text { text: parent.parent.suggested ? parent.parent.suggested.name : ""; font.pixelSize: Theme.callout + 1; color: Theme.secondary; elide: Text.ElideRight
-                   Sensitive { labels: true } }
+                   Sensitive { categoryName: true } }
         }
     }
 

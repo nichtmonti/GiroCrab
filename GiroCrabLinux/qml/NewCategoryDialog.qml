@@ -96,7 +96,7 @@ Sheet {
                 textRole: "title"
                 currentIndex: Math.max(0, options.findIndex(o => o.id === sheet.chosenParent))
                 onActivated: i => sheet.chosenParent = options[i].id
-                Sensitive { labels: true }   // another category's name
+                Sensitive { categoryName: true }   // another category's name
             }
         }
         Text {
@@ -104,7 +104,7 @@ Sheet {
             visible: path !== null && !sheet.choosesParent
             text: path !== null ? qsTr("Wird angelegt unter „%1“.").arg(path) : ""
             font.pixelSize: Theme.caption; color: Theme.secondary; wrapMode: Text.WordWrap; Layout.fillWidth: true
-            Sensitive { labels: true }
+            Sensitive { categoryName: true }
         }
         RowLayout {
             Layout.fillWidth: true

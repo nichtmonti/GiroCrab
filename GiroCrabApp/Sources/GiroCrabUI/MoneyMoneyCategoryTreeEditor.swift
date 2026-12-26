@@ -96,7 +96,7 @@ struct MoneyMoneyCategoryTreeEditor: View {
                 Text("Oberste Ebene").appFont(.body, weight: .semibold)
             } else {
                 Text(MoneyMoneyCategoryTree.title(s.group)).appFont(.body, weight: .semibold)
-                    .sensitive(.labels)
+                    .sensitive(.categoryNames)
             }
             Text("\(s.entries.count)").appFont(.caption, monospacedDigit: true).foregroundStyle(Theme.secondary)
                 .sensitive(.amounts)
@@ -115,7 +115,7 @@ struct MoneyMoneyCategoryTreeEditor: View {
                     .focused($editingName, equals: e.id)
                     .textFieldStyle(.roundedBorder)
                     .foregroundStyle(conflict ? Theme.negative : Theme.text)
-                    .sensitive(.labels)
+                    .sensitive(.categoryNames)
                 groupPicker(e)
                     .frame(width: 230 * textScale)
             }

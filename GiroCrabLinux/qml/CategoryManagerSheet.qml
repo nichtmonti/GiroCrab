@@ -97,7 +97,7 @@ Sheet {
                     color: Theme.text
                     text: sheet.search
                     onTextEdited: sheet.search = text
-                    Sensitive { labels: true; when: sheet.search !== "" }
+                    Sensitive { categoryName: true; when: sheet.search !== "" }
                 }
                 IconButton {
                     visible: sheet.search !== ""
@@ -148,7 +148,7 @@ Sheet {
                                 spacing: 6
                                 SFIcon { symbol: row.modelData.sf_symbol; size: 14; color: Theme.readable(row.modelData.color_hex) }
                                 Text { text: row.modelData.name; font.pixelSize: Theme.body; color: Theme.text; elide: Text.ElideRight
-                                       Layout.fillWidth: true; Sensitive { labels: true } }
+                                       Layout.fillWidth: true; Sensitive { categoryName: true } }
                             }
                         }
                         Text {
@@ -288,7 +288,7 @@ Sheet {
             SettingsFormSection {
                 TextField { id: nameField; Layout.fillWidth: true; placeholderText: qsTr("Name"); Accessible.name: qsTr("Name")
                             onAccepted: ed.commitName(); onActiveFocusChanged: if (!activeFocus) ed.commitName()
-                            Sensitive { labels: true } }
+                            Sensitive { categoryName: true } }
                 SettingsFormRow {
                     label: qsTr("Symbol & Farbe")
                     Rectangle {
@@ -320,7 +320,7 @@ Sheet {
                         textRole: "text"
                         currentIndex: ed.category ? Math.max(0, options.findIndex(o => o.id === (ed.category.parent_id ?? null))) : 0
                         onActivated: i => AppModel.moveCategory(ed.category.id, options[i].id)
-                        Sensitive { labels: true }   // another category's name
+                        Sensitive { categoryName: true }   // another category's name
                     }
                 }
                 SettingsFormRow {

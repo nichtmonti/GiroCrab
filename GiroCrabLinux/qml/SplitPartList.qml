@@ -55,7 +55,7 @@ ColumnLayout {
                     font.pixelSize: Theme.callout + 1; color: Theme.text
                     elide: Text.ElideRight; Layout.minimumWidth: 0
                     Layout.fillWidth: true; Layout.maximumWidth: Math.ceil(implicitWidth)
-                    Sensitive { labels: true; when: partRow.named }
+                    Sensitive { categoryName: true; when: partRow.named }
                 }
                 Text {
                     visible: partRow.modelData.note !== ""
