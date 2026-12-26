@@ -1678,6 +1678,23 @@ pub struct TransactionSplitInput {
     pub note: String,
 }
 
+/// A draft row. Unedited tags follow the usual UUID/inheritance rules.
+/// An explicit empty list removes all tags from this part.
+#[derive(Debug, Clone, uniffi::Record)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+pub struct TaggedSplitInput {
+    pub part: TransactionSplitInput,
+    pub tag_ids: Option<Vec<i64>>,
+}
+
+#[derive(Debug, Clone, uniffi::Record)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+pub struct SplitEditorState {
+    pub parts: Vec<TransactionSplit>,
+    pub tags_by_uuid: std::collections::HashMap<String, Vec<i64>>,
+    pub common_tag_ids: Vec<i64>,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum PeriodGranularity {

@@ -578,3 +578,36 @@ fn a_tag_edit_wins_over_a_stamp_from_a_clock_ahead() {
         .unwrap();
     assert!(tags_ms() > ahead);
 }
+
+#[test]
+fn editor_saves_new_parts_and_tag_edits_atomically() {
+    use crate::models::TaggedSplitInput;
+    let dir = TempDir::new("editor-part-tags");
+    let v = open(&dir, "a.db");
+    let id = seed(&v, 1)[0];
+    let trip = v.create_tag("Urlaub".into(), String::new()).unwrap().id;
+    v.set_booking_tags(id, vec![trip]).unwrap();
+    let initial = v.split_editor_state(id).unwrap();
+    assert_eq!(initial.common_tag_ids, [trip]);
+    assert!(initial.parts.is_empty());
+    let rows = |tags| {
+        vec![
+            TaggedSplitInput {
+                part: part(None, None, -70),
+                tag_ids: None,
+            },
+            TaggedSplitInput {
+                part: part(None, None, -30),
+                tag_ids: Some(tags),
+            },
+        ]
+    };
+    assert!(v.save_tagged_splits(id, rows(vec![-1])).is_err());
+    assert!(v.split_editor_state(id).unwrap().parts.is_empty());
+    v.save_tagged_splits(id, rows(vec![])).unwrap();
+    let saved = v.split_editor_state(id).unwrap();
+    assert!(saved.common_tag_ids.is_empty());
+    assert_eq!(saved.tags_by_uuid[&saved.parts[0].uuid], [trip]);
+    assert!(!saved.tags_by_uuid.contains_key(&saved.parts[1].uuid));
+    assert!(totals(&v, BookingFilter::default()).contains(&(Some(trip), 1, -70)));
+}
