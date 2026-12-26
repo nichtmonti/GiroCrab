@@ -323,6 +323,7 @@ fun BookingStreamScreen(
                 AnimatedVisibility(analytics) {
                     AnalyticsPanel(
                         shown, data.categories, masked, state.flowTotals,
+                        demo = state.vaultState == VaultState.Demo,
                         loading = state.vaultState == VaultState.Own && state.flowTotalsLoading,
                     )
                 }
@@ -708,21 +709,25 @@ private fun DropdownChip(label: String, options: List<Pair<String, () -> Unit>>,
     }
 }
 
+// A failed core request must never turn own-account transfers into income and expense.
+internal fun streamTotals(bookings: List<Booking>, demo: Boolean, core: FlowTotals?): FlowTotals? {
+    if (!demo) return core
+    return FlowTotals(
+        incomeCents = bookings.filter { it.amountCents > 0 }.sumOf { it.amountCents },
+        expenseCents = bookings.filter { it.amountCents < 0 }.sumOf { -it.amountCents },
+    )
+}
+
 @Composable
 private fun AnalyticsPanel(
     bookings: List<Booking>,
     categories: List<Category>,
     masked: Boolean,
     flowTotals: FlowTotals?,
-    loading: Boolean = false,
+    demo: Boolean,
+    loading: Boolean,
 ) {
-    // Im eigenen Tresor klassifiziert der Kern (#3148, wie iOS): Umbuchungen zwischen eigenen
-    // Konten zählen nicht doppelt, Erstattungen senken die Ausgaben. Die lokale Rechnung bleibt
-    // nur für Demo und solange die Kernabfrage noch nicht zurück ist.
-    val income = flowTotals?.incomeCents
-        ?: bookings.filter { it.amountCents > 0 }.sumOf { it.amountCents }
-    val expense = flowTotals?.expenseCents
-        ?: bookings.filter { it.amountCents < 0 }.sumOf { -it.amountCents }
+    val totals = streamTotals(bookings, demo, flowTotals)
     val top = bookings.filter { it.amountCents < 0 }
         .groupBy { it.categoryId }
         .mapValues { -it.value.sumOf { b -> b.amountCents } }
@@ -739,12 +744,14 @@ private fun AnalyticsPanel(
                     "Einnahmen und Ausgaben werden geladen …",
                     style = MaterialTheme.typography.bodyMedium,
                 )
+            } else if (totals == null) {
+                Text("Einnahmen und Ausgaben sind nicht verfügbar.", style = MaterialTheme.typography.bodyMedium)
             } else {
-                SumRow("Einnahmen", income, masked)
-                SumRow("Ausgaben", expense, masked)
-                SumRow("Saldo", income - expense, masked)
+                SumRow("Einnahmen", totals.incomeCents, masked)
+                SumRow("Ausgaben", totals.expenseCents, masked)
+                SumRow("Saldo", totals.incomeCents - totals.expenseCents, masked)
             }
-            if (flowTotals != null) {
+            if (!demo && !loading && totals != null) {
                 Text(
                     "Kernsummen für die gewählten Konten und den Zeitraum, ohne Chip- und Dokumentfilter",
                     style = MaterialTheme.typography.bodySmall,

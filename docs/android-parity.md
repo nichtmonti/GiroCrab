@@ -315,7 +315,7 @@ drei lokale Rechnungen in `BookingStreamScreen.kt` sichtbar.
 |---|---|---|
 | Monatskopf (`groupByMonth`) | Positive und negative Beträge der sichtbaren Zeilen getrennt summiert | Eine Umbuchung von 50 € zwischen zwei sichtbaren Konten erhöht beide Seiten um je 50 € im Betrag. |
 | Top-Kategorien (`AnalyticsPanel`) | Negative Gesamtbeträge nach `categoryId` der Buchung gruppiert | Eine Buchung über −100 € mit Teilen von −70 € und −30 € landet mit dem Gesamtbetrag in einer Gruppe. |
-| Einnahmen und Ausgaben im selben Panel | Normalerweise `selectionFlow`. Nach einem Fehler liefert `AppViewModel` den Wert `null` und beendet die Ladeanzeige. Das Panel summiert dann nach Vorzeichen. | Kernabfrage fehlschlagen lassen. Der Hinweis auf Kernsummen verschwindet. Die Zahlen mit dem erfolgreichen Abruf vergleichen. |
+| Einnahmen und Ausgaben im selben Panel | Normalerweise `selectionFlow`. Nach einem Fehler liefert `AppViewModel` den Wert `null` und beendet die Ladeanzeige. Das Panel zeigt dann „Einnahmen und Ausgaben sind nicht verfügbar.“ Nur die Demo summiert nach Vorzeichen. | Kernabfrage fehlschlagen lassen. Der Hinweis auf Kernsummen verschwindet. Es erscheinen keine Ersatzsummen. Nach erfolgreichem Abruf erscheinen wieder Kernsummen. |
 
 Für den Vergleich denselben Zeitraum und dieselben Konten ohne weitere Filter wählen.
 Die Kernsummen berücksichtigen keine Chip- und Dokumentfilter. Der Monatskopf
