@@ -182,6 +182,22 @@ impl Vault {
         Ok(changed.len() as u32)
     }
 
+    /// The normal rule order for a split preview. Never apply rules or tag changes.
+    pub(crate) fn split_rule_category(conn: &Connection, id: i64) -> CoreResult<Option<i64>> {
+        let ids = HashSet::from([id]);
+        let set = Self::rule_set(conn, RuleScope::new(true, Some(&ids)))?;
+        let row = conn.query_row(
+            &format!(
+                "SELECT {} FROM transactions t JOIN accounts a ON a.id=t.account_id
+             WHERE {LIVE_BOOKINGS_SQL} AND t.id=?1",
+                RuleRow::COLUMNS
+            ),
+            [id],
+            RuleRow::read,
+        )?;
+        Ok(set.categorise(&row.input()).map(|(_, category)| category))
+    }
+
     /// Runs the rules over the uncategorised bookings in `ids`; their tags as on a fetch.
     pub(crate) fn apply_rules_to(conn: &Connection, ids: &HashSet<i64>) -> CoreResult<u32> {
         let set = Self::rule_set(conn, RuleScope::new(true, Some(ids)))?;

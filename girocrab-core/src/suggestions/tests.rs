@@ -603,3 +603,53 @@ fn similar_text_never_overrides_a_mixed_merchant() {
     let id = f.add(b("Fernwärme Nord GmbH", -80_00).purpose("Abschlag"));
     assert_eq!(f.suggest(id), None);
 }
+
+#[test]
+fn split_preview_prefers_rule_and_same_merchant_without_writing() {
+    let f = vault();
+    f.add_n(3, b("REWE Markt GmbH", -2340).manual("Lebensmittel"));
+    let id = f.add(b("REWE Markt GmbH", -815));
+    let preview = || f.v.split_category_suggestions(id).unwrap();
+    assert_eq!(
+        preview().first_category_id,
+        Some(f.category("Lebensmittel"))
+    );
+    f.rule("Haushalt", MatchKind::Keyword, "REWE", (None, None));
+    let old = f.category("Reise");
+    let new = f.category("Sport");
+    for (name, date, category) in [
+        ("REWE Markt GmbH", "2026-03-01", old),
+        ("Spotify", "2026-08-01", new),
+    ] {
+        let booking = f.add(b(name, -500).on(date));
+        f.v.set_transaction_splits(
+            booking,
+            [-200, -300]
+                .into_iter()
+                .map(|amount_cents| crate::models::TransactionSplitInput {
+                    uuid: None,
+                    category_id: Some(category),
+                    amount_cents,
+                    note: String::new(),
+                })
+                .collect(),
+        )
+        .unwrap();
+        assert_eq!(
+            f.v.split_category_suggestions(booking)
+                .unwrap()
+                .first_category_id,
+            None
+        );
+    }
+    assert_eq!(preview().first_category_id, Some(f.category("Haushalt")));
+    assert_eq!(preview().recent_category_ids, [old, new]);
+    assert!(f.v.list_transaction_splits(id).unwrap().is_empty());
+    let assigned = f.add(b("REWE Markt GmbH", -100).manual("Sport"));
+    assert_eq!(
+        f.v.split_category_suggestions(assigned)
+            .unwrap()
+            .first_category_id,
+        Some(new)
+    );
+}
