@@ -6,9 +6,19 @@ Stand 26.12.2026 · Öffentlich · Separater Branch `worklog`
 
 ## Jetzt
 
+Für #3965–#3970 und #3982–#3984 vor der Freigabe das CodeRabbit-Review auf dem jeweiligen aktuellen Commit prüfen. Abgebrochene CI-Läufe separat prüfen.
+
 | PR | Stand | Nächster Schritt |
 |---|---|---|
-| [#3904](https://github.com/GiroCrab/GiroCrab/pull/3904) · Abgleich der Tags je Teil | Offen · [#2773](https://github.com/GiroCrab/GiroCrab/issues/2773) | Zwei Geräte ändern unterschiedliche Teile. Nach dem Merge prüfen, dass entfernte Tags nicht zurückkehren. |
+| [#3966](https://github.com/GiroCrab/GiroCrab/pull/3966) · Split-Tags im Core | Entwurf · [#2773](https://github.com/GiroCrab/GiroCrab/issues/2773) | Konflikt in `girocrab-core/src/tags/part_tests.rs` nachziehen. Review bezieht sich auf einen früheren Commit. Apple- und Windows-Editor folgen getrennt. |
+| [#3969](https://github.com/GiroCrab/GiroCrab/pull/3969) · Datenschutz auf Apple | Entwurf · [#3760](https://github.com/GiroCrab/GiroCrab/issues/3760) | Konflikt in `GiroCrabApp/Sources/GiroCrabUI/BookingCategoryMenu.swift` auflösen. |
+| [#3965](https://github.com/GiroCrab/GiroCrab/pull/3965) · Windows-Taganzeige | Entwurf · [#2773](https://github.com/GiroCrab/GiroCrab/issues/2773) | Abgelehnte Änderung im Inspektor prüfen. |
+| [#3967](https://github.com/GiroCrab/GiroCrab/pull/3967) · Investment-Rolle | Entwurf · [#3667](https://github.com/GiroCrab/GiroCrab/issues/3667) | Abgleichtest. Migration und Vorrang der Kategorie bleiben offen. |
+| [#3968](https://github.com/GiroCrab/GiroCrab/pull/3968) · Android-Summen | Entwurf · [#3148](https://github.com/GiroCrab/GiroCrab/issues/3148) | Fehlerfall prüfen. Monatskopf und Top-Kategorien separat behandeln. |
+| [#3970](https://github.com/GiroCrab/GiroCrab/pull/3970) · Datenschutz unter Linux | Entwurf · [#3760](https://github.com/GiroCrab/GiroCrab/issues/3760) | Schwärzung in der App prüfen. |
+| [#3982](https://github.com/GiroCrab/GiroCrab/pull/3982) · Umbuchungen | Entwurf · [#3510](https://github.com/GiroCrab/GiroCrab/issues/3510) | Prüffall für Einkauf und Erstattung. Umstellung bestehender Tresore separat planen. |
+| [#3983](https://github.com/GiroCrab/GiroCrab/pull/3983) · Kategorievorschläge | Entwurf · [#3151](https://github.com/GiroCrab/GiroCrab/issues/3151) | Core prüfen, danach Dialoge anbinden. |
+| [#3984](https://github.com/GiroCrab/GiroCrab/pull/3984) · Tag-Summen | Entwurf · [#2346](https://github.com/GiroCrab/GiroCrab/issues/2346) | Fremdwährungsanzeige prüfen. Händler und Dashboard getrennt behandeln. |
 | [#3900](https://github.com/GiroCrab/GiroCrab/pull/3900) · macOS-Tests | Offen | Schwärzung und Layout ohne Bildvergleiche prüfen. |
 
 - [ ] [#3667](https://github.com/GiroCrab/GiroCrab/issues/3667) **Vor 1.0 geplant, unbesetzt** — Investment-Rolle für eindeutige Bestandskategorien übernehmen und Abgleich mit zwei Geräten testen. Danach Kategorie vor Kontoart, Text und Händlerart auswerten. Reihenfolge mit [#3735](https://github.com/GiroCrab/GiroCrab/issues/3735) abstimmen.
@@ -18,7 +28,7 @@ Stand 26.12.2026 · Öffentlich · Separater Branch `worklog`
 
 ### Arbeitsstände im Fork
 
-Ausgangspunkt ist [312a5f61](https://github.com/GiroCrab/GiroCrab/commit/312a5f617828fa86d3cc0e446f651086376cd7ab). Die Zweige sind Entwürfe. Die Punkte oben bleiben bis zur Übernahme offen.
+Ausgangspunkt ist [312a5f61](https://github.com/GiroCrab/GiroCrab/commit/312a5f617828fa86d3cc0e446f651086376cd7ab). Die Zweige unten sind frühere Arbeitsstände. Für die aktuelle Prüfung gelten die PRs oben. Die Punkte oben bleiben bis zur Übernahme offen.
 
 | Zweig | Issue | Stand |
 |---|---|---|
@@ -36,7 +46,7 @@ Ausgangspunkt ist [312a5f61](https://github.com/GiroCrab/GiroCrab/commit/312a5f6
 - Windows-Client auf Linux: 553 Tests für `feat/split-draft-tags` und drei Tag-Tests für `fix/windows-confirm-tags` bestanden. Bedienung und Darstellung auf Windows noch prüfen.
 - Native Tests auf Android und Apple stehen aus. Keine Migration bestehender Tresore durchgeführt.
 - Vor der Migration zu #3510 den Fall „Shop, Bankeinzug“ klären. Der Test mit allen Startregeln bestätigt, dass Einkauf und Erstattung beide neutral werden. Der Saldo allein zeigt den Fehler nicht.
-- #3667 prüft den Abgleich bei gleicher und geänderter Position der Kategorie. Die Umstellung der Klassifikation und die einmalige Übernahme der Rolle stehen aus. Die nächste Schemaversion mit #3904 abstimmen.
+- #3667 prüft den Abgleich bei gleicher und geänderter Position der Kategorie. Die Umstellung der Klassifikation und die einmalige Übernahme der Rolle stehen aus. Die Schemaversion von #3904 ist inzwischen auf main.
 
 ### Tags je Teil
 
@@ -73,6 +83,8 @@ Ausgangspunkt ist [312a5f61](https://github.com/GiroCrab/GiroCrab/commit/312a5f6
 ## Erledigt
 
 ### 26.12.2026
+
+- [x] [#3904](https://github.com/GiroCrab/GiroCrab/pull/3904) — Unabhängige Tag-Änderungen an verschiedenen Teilen beim Geräteabgleich erhalten.
 
 - [x] [#1662](https://github.com/GiroCrab/GiroCrab/issues/1662) geschlossen. Die Folgeaufgaben stehen in [#2773](https://github.com/GiroCrab/GiroCrab/issues/2773), [#3148](https://github.com/GiroCrab/GiroCrab/issues/3148) und [#3151](https://github.com/GiroCrab/GiroCrab/issues/3151). Export und Druck auf iPhone/iPad sowie Windows und Linux sind ungeprüft. Neue Fehler separat melden.
 - [x] [#2819](https://github.com/GiroCrab/GiroCrab/issues/2819) nach Bestätigung durch den Melder geschlossen.
