@@ -8,14 +8,14 @@ Stand 26.12.2026 · Öffentlich · Separater Branch `worklog`
 
 Schwerpunkt sind Core, Linux-App, lokale Schnittstelle, CI und Doku. macOS kommt gelegentlich dazu. Android und Windows stehen unter [Nachrangig](#nachrangig-android-und-windows).
 
-1. Zuerst die Konflikte in #3966 und #3969 auflösen. Danach die Tests für den jeweils neuen Stand prüfen.
-2. Für die neun Entwürfe #3965–#3970 und #3982–#3984 fehlt ein bestätigtes CodeRabbit-Review auf dem aktuellen Commit. Bei #3966 bezieht sich das Review auf `ae77d0d`, der aktuelle Stand ist `f6bb1e4`.
+1. #3966 und #3969 sind auf main nachgezogen, die Konflikte sind gelöst. Vor der Freigabe die CI auf dem neuen Stand prüfen.
+2. Für die neun Entwürfe #3965–#3970 und #3982–#3984 fehlt ein bestätigtes CodeRabbit-Review auf dem aktuellen Commit. Bei #3966 bezieht sich das Review auf `ae77d0d`, der aktuelle Stand ist `4a0e227`.
 3. Bei #3900, #3966, #3968 und #3970 stehen abgebrochene Checks neben erfolgreichen Läufen. Vor einem Neustart prüfen, ob derselbe Job für denselben Commit bereits erfolgreich war.
 
 | PR | Stand | Nächster Schritt |
 |---|---|---|
-| [#3966](https://github.com/GiroCrab/GiroCrab/pull/3966) · Split-Tags im Core | Entwurf, Konflikt · [#2773](https://github.com/GiroCrab/GiroCrab/issues/2773) | Der Konflikt mit #3904 liegt in `girocrab-core/src/tags/part_tests.rs`. Nach dem Rebase Core- und Linux-Tests wiederholen. Der Linux-Dialog lädt seine Daten jetzt über `split_editor_state`. Das Speichern der Tags ist noch an keinen Dialog angebunden. |
-| [#3969](https://github.com/GiroCrab/GiroCrab/pull/3969) · Datenschutz auf Apple | Entwurf, Konflikt · [#3760](https://github.com/GiroCrab/GiroCrab/issues/3760) | Konflikt in `GiroCrabApp/Sources/GiroCrabUI/BookingCategoryMenu.swift` auflösen. |
+| [#3966](https://github.com/GiroCrab/GiroCrab/pull/3966) · Split-Tags im Core | Entwurf · [#2773](https://github.com/GiroCrab/GiroCrab/issues/2773) | Auf main nachgezogen, Core-Tests danach bestanden. Linux-Tests in der CI prüfen. Der Linux-Dialog lädt seine Daten jetzt über `split_editor_state`. Das Speichern der Tags ist noch an keinen Dialog angebunden. |
+| [#3969](https://github.com/GiroCrab/GiroCrab/pull/3969) · Datenschutz auf Apple | Entwurf · [#3760](https://github.com/GiroCrab/GiroCrab/issues/3760) | Auf main nachgezogen. Den Job `swift` in der CI prüfen, lokal ist Swift nicht gebaut. Danach die Schwärzung auf dem Mac ansehen. |
 | [#3967](https://github.com/GiroCrab/GiroCrab/pull/3967) · Investment-Rolle | Entwurf · [#3667](https://github.com/GiroCrab/GiroCrab/issues/3667) | Abgleichtest. Migration und Vorrang der Kategorie bleiben offen. |
 | [#3970](https://github.com/GiroCrab/GiroCrab/pull/3970) · Datenschutz unter Linux | Entwurf · [#3760](https://github.com/GiroCrab/GiroCrab/issues/3760) | Debian 13 und Qt 6.6 sind auf `0f473d0` grün. Kategorievorschlag im Privatmodus sowohl sichtbar als auch mit Bildschirmleser prüfen. |
 | [#3982](https://github.com/GiroCrab/GiroCrab/pull/3982) · Umbuchungen | Entwurf · [#3510](https://github.com/GiroCrab/GiroCrab/issues/3510) | Der Test verlangt die fehlerhafte Zwischenzuordnung als Umbuchung nicht mehr. Die automatische Zuordnung und die Migration bestehender Tresore bleiben offen. |
