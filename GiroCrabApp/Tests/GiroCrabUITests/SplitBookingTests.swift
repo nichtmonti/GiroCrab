@@ -23,6 +23,25 @@ final class SplitBookingTests: XCTestCase {
         XCTAssertGreaterThan(model.totalsVersion, version)
     }
 
+    func testNewPartsCanInheritOrClearTagsInOneSave() throws {
+        let model = AppModel(options: LaunchOptions(arguments: ["--demo-seed"], environment: [:]))
+        let vault = try XCTUnwrap(model.vault)
+        let booking = try XCTUnwrap(model.bookings.first { $0.amountCents < -1 && !$0.isPending && $0.splitCount == 0 })
+        let tag = try vault.createTag(name: "Split-Test", colorHex: "").id
+        try vault.setBookingTags(bookingId: booking.id, tagIds: [tag])
+        let first = booking.amountCents / 2
+        let rows = [first, booking.amountCents - first].map {
+            TransactionSplitInput(uuid: nil, categoryId: nil, amountCents: $0, note: "")
+        }
+        XCTAssertNil(model.saveSplits(rows, for: booking, tagEdits: [1: []]))
+        let saved = try vault.splitEditorState(transactionId: booking.id)
+        let firstID = try XCTUnwrap(saved.parts.first?.uuid)
+        let lastID = try XCTUnwrap(saved.parts.last?.uuid)
+        XCTAssertNotEqual(firstID, lastID)
+        XCTAssertEqual(saved.tagsByUuid[firstID], [tag])
+        XCTAssertTrue(saved.tagsByUuid[lastID, default: []].isEmpty)
+    }
+
     func testSaveSplitsRoundTrips() async throws {
         let model = AppModel(options: LaunchOptions(arguments: ["--demo-seed"], environment: [:]))
         let booking = try XCTUnwrap(model.bookings.first { $0.amountCents < 0 && !$0.isPending && $0.splitCount == 0 })

@@ -65,9 +65,13 @@ extension AppModel {
         splitBooking = booking
     }
 
-    func saveSplits(_ parts: [TransactionSplitInput], for booking: Booking) -> String? {
+    func saveSplits(_ parts: [TransactionSplitInput], for booking: Booking, tagEdits: [Int: [Int64]] = [:]) -> String? {
         guard let vault else { return nil }
-        do { try vault.setTransactionSplits(transactionId: booking.id, splits: parts) } catch { return "\(error)" }
+        let rows = parts.enumerated().map { index, part in
+            TaggedSplitInput(part: part, tagIds: tagEdits[index])
+        }
+        do { try vault.saveTaggedSplits(transactionId: booking.id, rows: rows) } catch { return "\(error)" }
+        reloadTags()
         invalidateTotals()
         reloadBookings(); reloadCategories(); reloadAccounts()
         // splitting drops a loan link a rule made (#1662)
@@ -1065,7 +1069,12 @@ struct SplitSheet: View {
         var categoryID: Int64?
         var amount = ""
         var note = ""
+        var initialTags: Set<Int64> = []
+        var editedTags: Set<Int64>?
+        var selectedTags: Set<Int64> { editedTags ?? initialTags }
     }
+    @State private var inheritedTags: Set<Int64> = []
+    @Environment(\.reportRedaction) private var tagRedaction
     /// The first part keeps the rest (#1663): its amount follows from the others, so the parts
     /// always add up and only what is split off is typed.
     @State private var parts: [Part] = []
@@ -1111,6 +1120,27 @@ struct SplitSheet: View {
         }
         .frame(maxWidth: stacked ? .infinity : 190, alignment: .leading)
         .sensitive(.labels)
+    }
+
+    @ViewBuilder private func tagPicker(_ part: Binding<Part>) -> some View {
+        if !model.tags.isEmpty && !tagRedaction.contains(.tagNames) {
+            Menu {
+                ForEach(model.tags, id: \.id) { tag in
+                    Toggle(tag.name, isOn: Binding(
+                        get: { part.wrappedValue.selectedTags.contains(tag.id) },
+                        set: { on in
+                            var ids = part.wrappedValue.selectedTags
+                            if on { ids.insert(tag.id) } else { ids.remove(tag.id) }
+                            part.wrappedValue.editedTags = ids == part.wrappedValue.initialTags ? nil : ids
+                        }
+                    ))
+                }
+            } label: {
+                Label("Tags", systemImage: part.wrappedValue.selectedTags.isEmpty ? "tag" : "tag.fill")
+                    .labelStyle(.iconOnly)
+            }
+            .fixedSize()
+        }
     }
 
     @ViewBuilder private func amountField(_ p: Binding<Part>, isRest: Bool, draft: SplitDraft) -> some View {
@@ -1181,21 +1211,21 @@ struct SplitSheet: View {
                         categoryPicker($p)
                         amountField($p, isRest: isRest, draft: draft)
                         if !stacked {
-                            noteField($p)
+                            HStack { tagPicker($p); noteField($p) }
                             removeButton(p, isRest: isRest)
                         }
                     }
                     if stacked {
                         // iPhone: category and amount share a line, the note and the remove button get their own
                         GridRow {
-                            HStack(spacing: 8) { noteField($p); removeButton(p, isRest: isRest) }
+                            HStack(spacing: 8) { tagPicker($p); noteField($p); removeButton(p, isRest: isRest) }
                                 .gridCellColumns(2)
                         }
                     }
                 }
             }
             Button {
-                let part = Part()
+                let part = Part(initialTags: inheritedTags)
                 parts.append(part)
                 focusedPart = part.id
             } label: {
@@ -1250,7 +1280,11 @@ struct SplitSheet: View {
                     let inputs = zip(parts, toSave).map { part, cents in
                         TransactionSplitInput(uuid: part.uuid, categoryId: part.categoryID, amountCents: cents, note: part.note)
                     }
-                    error = model.saveSplits(inputs, for: booking)
+                    var edits: [Int: [Int64]] = [:]
+                    for (index, part) in parts.enumerated() {
+                        if let ids = part.editedTags { edits[index] = ids.sorted() }
+                    }
+                    error = model.saveSplits(inputs, for: booking, tagEdits: edits)
                     if error == nil { dismiss() }
                 }
                 .keyboardShortcut(.defaultAction).buttonStyle(.borderedProminent).disabled(!loaded || toSave == nil || gone)
@@ -1274,20 +1308,23 @@ struct SplitSheet: View {
             if let new { pickTarget = new }
         }
         .task {
-            guard let existing = await model.splits(for: booking) else {
+            let id = booking.id
+            guard let state = try? await model.vaultOffMain({ try $0.splitEditorState(transactionId: id) }) else {
                 // never offer a fresh split over one that could not be read
                 error = String(localized: "Die bestehende Aufteilung konnte nicht geladen werden.")
                 return
             }
+            let existing = state.parts
+            inheritedTags = Set(state.commonTagIds)
             hasSplits = !existing.isEmpty
             let opening = SplitMath.opening(bookingCents: booking.amountCents, stored: existing.map(\.amountCents), presetPercent: presetPercent)
             storedPartsDiffer = opening.storedPartsDiffer
             ignoredShare = opening.ignoredShare
             if existing.isEmpty {
-                parts = [Part(categoryID: booking.categoryId), Part(amount: opening.amounts[1])]
+                parts = [Part(categoryID: booking.categoryId, initialTags: inheritedTags), Part(amount: opening.amounts[1], initialTags: inheritedTags)]
                 focusedPart = parts.last?.id
             } else {
-                parts = zip(existing, opening.amounts).map { Part(uuid: $0.uuid, categoryID: $0.categoryId, amount: $1, note: $0.note) }
+                parts = zip(existing, opening.amounts).map { Part(uuid: $0.uuid, categoryID: $0.categoryId, amount: $1, note: $0.note, initialTags: Set(state.tagsByUuid[$0.uuid] ?? [])) }
             }
             loaded = true
         }
