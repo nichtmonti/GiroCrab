@@ -1835,3 +1835,46 @@ fn card_payment_with_saveback_note_and_saveback_bookings_follow_normal_rules() {
         crate::models::KpiSide::Income
     );
 }
+
+/// Only one of two devices sees investment bookings during the upgrade (#3667).
+/// A category that did not move takes the automatic role in either direction.
+/// Explicit user choices (including returning to inheritance) still win.
+#[test]
+fn automatic_investment_role_on_one_device() {
+    for (other, stamp, expected) in [
+        (None, 0, CategoryRole::Investment),
+        (Some("consumption"), 0, CategoryRole::Investment),
+        (Some("consumption"), 7, CategoryRole::Consumption),
+        (None, 7, CategoryRole::Consumption),
+    ] {
+        for reverse in [false, true] {
+            let a_dir = crate::test_support::TempDir::new("auto-invest-a");
+            let b_dir = crate::test_support::TempDir::new("auto-invest-b");
+            let a = vault(&a_dir);
+            let b = vault(&b_dir);
+            for (v, role, ms) in [(&a, Some("investment"), 0), (&b, other, stamp)] {
+                v.db()
+                    .unwrap()
+                    .execute(
+                        "INSERT INTO categories(name, uuid, role, role_ms, name_ms, parent_ms)
+                     VALUES ('Depot', 'u-depot', ?1, ?2, 1, 1)",
+                        rusqlite::params![role, ms],
+                    )
+                    .unwrap();
+            }
+            let (dst, src) = if reverse { (&b, &a_dir) } else { (&a, &b_dir) };
+            for _ in 0..2 {
+                dst.merge_other_vault(src.join("v.db").to_string_lossy().into(), vec![7; 32])
+                    .unwrap();
+                let categories = dst.list_categories(None, None).unwrap();
+                let depot = categories.iter().find(|c| c.name == "Depot").unwrap();
+                assert_eq!(
+                    depot.effective_role, expected,
+                    "{other:?}, {stamp}, {reverse}"
+                );
+                let roles = Vault::explicit_roles(&dst.db().unwrap()).unwrap();
+                assert_eq!(roles[&depot.id].1, stamp);
+            }
+        }
+    }
+}
