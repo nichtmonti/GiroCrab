@@ -3,7 +3,7 @@
 import { Button, ListView, LineEdit, ComboBox } from "std-widgets.slint";
 
 export struct TagRow { id: int, name: string, detail: string, color: color, on: bool }
-export struct SplitRow { category: int, amount: string, note: string }
+export struct SplitRow { tags: [string], category: int, amount: string, note: string }
 export struct BudgetRow { index: int, name: string, detail: string, progress: float, over: bool, color: color }
 export struct TemplateRow { title: string, detail: string }
 
@@ -132,6 +132,7 @@ export component SplitsPanel inherits VerticalLayout {
     callback amount-edited(int, string);
     callback note-edited(int, string);
     callback category-picked(int, int);
+    callback tag-picked(int, int);
     callback add-row();
     callback remove-row(int);
     callback fill-rest(int);
@@ -152,6 +153,15 @@ export component SplitsPanel inherits VerticalLayout {
                 ComboBox { width: 170px; model: root.category-names; current-index: r.category; selected(_) => { root.category-picked(i, self.current-index); } }
                 LineEdit { width: 90px; placeholder-text: "Betrag"; text: r.amount; edited(t) => { root.amount-edited(i, t); } }
                 LineEdit { horizontal-stretch: 1; placeholder-text: "Notiz"; text: r.note; edited(t) => { root.note-edited(i, t); } }
+                if r.tags.length > 1: ComboBox {
+                    width: 108px;
+                    model: r.tags;
+                    current-index: 0;
+                    selected(_) => {
+                        root.tag-picked(i, self.current-index);
+                        self.current-index = 0;
+                    }
+                }
                 Button { text: "Rest"; clicked => { root.fill-rest(i); } }
                 Button { text: "✕"; enabled: root.rows.length > 2; clicked => { root.remove-row(i); } }
             }

@@ -1215,6 +1215,7 @@ export component MainWindow inherits Window {
     callback split-amount(int, string);
     callback split-note(int, string);
     callback split-category(int, int);
+    callback split-tag(int, int);
     callback split-add();
     callback split-remove-row(int);
     callback split-fill(int);
@@ -3289,7 +3290,7 @@ export component MainWindow inherits Window {
         }
     }
     if splits-open: Dialog {
-        dialog-width: 640px;
+        dialog-width: 750px;
         SplitsPanel {
             ink: Theme.text; muted: Theme.muted; line: Theme.border; negative: Theme.negative;
             booking-title: root.sp-title; booking-amount: root.sp-amount; remaining: root.sp-remaining;
@@ -3297,6 +3298,7 @@ export component MainWindow inherits Window {
             amount-edited(i, t) => { root.split-amount(i, t); }
             note-edited(i, t) => { root.split-note(i, t); }
             category-picked(i, c) => { root.split-category(i, c); }
+            tag-picked(i, t) => { root.split-tag(i, t); }
             add-row() => { root.split-add(); }
             remove-row(i) => { root.split-remove-row(i); }
             fill-rest(i) => { root.split-fill(i); }

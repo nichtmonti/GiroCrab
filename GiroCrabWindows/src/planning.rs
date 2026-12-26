@@ -2,7 +2,7 @@
 //! templates: amount parsing, form validation and the tag arithmetic. No Slint and no vault access
 //! here, so everything is unit-tested on every platform.
 
-use girocrab_core::{Category, TransactionSplitInput, TransferTemplate};
+use girocrab_core::{Category, TaggedSplitInput, TransactionSplitInput, TransferTemplate};
 
 /// `1` / `1.234` / `1.234.567` (same separator throughout, later groups of three digits).
 fn is_thousands_groups(prefix: &str, sep: &str) -> bool {
@@ -129,11 +129,31 @@ pub fn moved_order(ids: &[i64], index: usize, step: i32) -> Option<Vec<i64>> {
 /// One row of the split form as typed.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct SplitDraft {
+    pub initial_tags: Vec<i64>,
+    pub edited_tags: Option<Vec<i64>>,
     pub uuid: Option<String>,
     /// 0 = no category, n = the n-th category (1-based).
     pub category_index: i32,
     pub amount: String,
     pub note: String,
+}
+
+impl SplitDraft {
+    pub fn selected_tags(&self) -> &[i64] {
+        self.edited_tags.as_ref().unwrap_or(&self.initial_tags)
+    }
+
+    pub fn toggle_tag(&mut self, id: i64) {
+        let mut ids = self.selected_tags().to_vec();
+        if ids.contains(&id) {
+            ids.retain(|t| *t != id);
+        } else {
+            ids.push(id);
+        }
+        self.edited_tags = (ids.len() != self.initial_tags.len()
+            || ids.iter().any(|id| !self.initial_tags.contains(id)))
+        .then_some(ids);
+    }
 }
 
 /// Cents still to distribute: booking amount minus the parseable amounts typed so far.
@@ -157,10 +177,12 @@ pub fn build_splits(
     drafts: &[SplitDraft],
     categories: &[Category],
     booking_cents: i64,
-) -> Result<Vec<TransactionSplitInput>, String> {
+) -> Result<Vec<TaggedSplitInput>, String> {
     let filled: Vec<&SplitDraft> = drafts
         .iter()
-        .filter(|d| !(d.amount.trim().is_empty() && d.note.trim().is_empty()))
+        .filter(|d| {
+            !(d.amount.trim().is_empty() && d.note.trim().is_empty() && d.edited_tags.is_none())
+        })
         .collect();
     if filled.is_empty() {
         return Ok(Vec::new());
@@ -184,17 +206,20 @@ pub fn build_splits(
                     .id,
             ),
         };
-        out.push(TransactionSplitInput {
-            uuid: d.uuid.clone(),
-            category_id,
-            amount_cents: cents,
-            note: d.note.trim().to_string(),
+        out.push(TaggedSplitInput {
+            tag_ids: d.edited_tags.clone(),
+            part: TransactionSplitInput {
+                uuid: d.uuid.clone(),
+                category_id,
+                amount_cents: cents,
+                note: d.note.trim().to_string(),
+            },
         });
     }
     // checked like the core: an overflowing sum must not pass as equal
     let sum = out
         .iter()
-        .try_fold(0i64, |acc, s| acc.checked_add(s.amount_cents))
+        .try_fold(0i64, |acc, s| acc.checked_add(s.part.amount_cents))
         .ok_or_else(|| "Die Teilbeträge sind zu groß.".to_string())?;
     if sum != booking_cents {
         return Err(format!(
@@ -468,6 +493,7 @@ mod tests {
             category_index: c,
             amount: a.into(),
             note: String::new(),
+            ..Default::default()
         }
     }
 
@@ -502,12 +528,24 @@ mod tests {
     }
 
     #[test]
+    fn split_tag_edits_follow_filled_rows() {
+        let mut row = draft(0, "-3");
+        row.initial_tags = vec![7];
+        row.toggle_tag(7);
+        let rows = build_splits(&[draft(0, "-7"), draft(0, ""), row.clone()], &[], -1000).unwrap();
+        assert_eq!(rows[0].tag_ids, None);
+        assert_eq!(rows[1].tag_ids, Some(vec![]));
+        row.toggle_tag(7);
+        assert_eq!(row.edited_tags, None);
+    }
+
+    #[test]
     fn splits_must_add_up() {
         let cats: Vec<Category> = Vec::new();
         let with_cats = vec![cat(7), cat(8)];
         let named = build_splits(&[draft(2, "-4"), draft(1, "-6")], &with_cats, -1000).unwrap();
-        assert_eq!(named[0].category_id, Some(8));
-        assert_eq!(named[1].category_id, Some(7));
+        assert_eq!(named[0].part.category_id, Some(8));
+        assert_eq!(named[1].part.category_id, Some(7));
         assert!(build_splits(&[], &cats, -1000).unwrap().is_empty());
         assert!(
             build_splits(&[draft(0, ""), draft(0, " ")], &cats, -1000)
@@ -521,15 +559,18 @@ mod tests {
         assert!(build_splits(&[draft(0, "-4"), draft(3, "-6")], &cats, -1000).is_err());
         let ok = build_splits(&[draft(0, "-4"), draft(0, "-6")], &cats, -1000).unwrap();
         assert_eq!(ok.len(), 2);
-        assert_eq!(ok[0].amount_cents, -400);
-        assert_eq!(ok[0].category_id, None);
+        assert_eq!(ok[0].part.amount_cents, -400);
+        assert_eq!(ok[0].part.category_id, None);
     }
 
     #[test]
     fn round8_mixed_sign_splits_can_be_edited() {
         let parts = build_splits(&[draft(0, "4"), draft(0, "-14")], &[], -1000).unwrap();
         assert_eq!(
-            parts.iter().map(|p| p.amount_cents).collect::<Vec<_>>(),
+            parts
+                .iter()
+                .map(|p| p.part.amount_cents)
+                .collect::<Vec<_>>(),
             [400, -1400]
         );
     }
@@ -555,7 +596,7 @@ mod tests {
         assert_eq!(
             parts
                 .iter()
-                .map(|p| (p.uuid.as_deref(), p.amount_cents))
+                .map(|p| (p.part.uuid.as_deref(), p.part.amount_cents))
                 .collect::<Vec<_>>(),
             [
                 (Some("b"), -500),

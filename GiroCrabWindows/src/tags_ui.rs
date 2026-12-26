@@ -32,6 +32,8 @@ struct Ui {
     armed_tag: Option<i64>,
     split_booking: Option<(i64, i64)>,
     split_categories: Vec<Category>,
+    split_tags: Vec<Tag>,
+    common_tags: Vec<i64>,
     drafts: Vec<SplitDraft>,
     budget_categories: Vec<Category>,
     budget_status: Vec<CategoryBudgetStatus>,
@@ -429,6 +431,17 @@ fn render_splits(win: &MainWindow) {
             .drafts
             .iter()
             .map(|d| SplitRow {
+                tags: model(
+                    std::iter::once(format!("Tags ({})", d.selected_tags().len()).into())
+                        .chain(u.split_tags.iter().map(|t| {
+                            if d.selected_tags().contains(&t.id) {
+                                format!("✓ {}", t.name).into()
+                            } else {
+                                t.name.clone().into()
+                            }
+                        }))
+                        .collect(),
+                ),
                 category: d.category_index,
                 amount: d.amount.clone().into(),
                 note: d.note.clone().into(),
@@ -462,7 +475,7 @@ fn edit_draft(win: &MainWindow, i: i32, f: impl FnOnce(&mut SplitDraft)) {
 }
 
 /// Saves `splits` for the open booking on a worker thread, then closes the dialog.
-fn split_job(win: &MainWindow, v: &Arc<Vault>, splits: Vec<girocrab_core::TransactionSplitInput>) {
+fn split_job(win: &MainWindow, v: &Arc<Vault>, splits: Vec<girocrab_core::TaggedSplitInput>) {
     let Some((booking, _)) = with_ui(|u| u.split_booking) else {
         return;
     };
@@ -470,7 +483,7 @@ fn split_job(win: &MainWindow, v: &Arc<Vault>, splits: Vec<girocrab_core::Transa
     let (weak, v) = (win.as_weak(), v.clone());
     std::thread::spawn(move || {
         let saved = v
-            .set_transaction_splits(booking, splits)
+            .save_tagged_splits(booking, splits)
             .map_err(|e| e.to_string());
         let _ = weak.upgrade_in_event_loop(move |win| match saved {
             Ok(()) => {
@@ -499,18 +512,26 @@ fn wire_splits(win: &MainWindow, slot: &VaultSlot) {
         let (weak, slot) = (win.as_weak(), s.clone());
         std::thread::spawn(move || {
             let splits = v
-                .list_transaction_splits(booking)
+                .split_editor_state(booking)
+                .and_then(|state| Ok((state, v.list_tags()?)))
                 .map_err(|e| e.to_string());
             let cats = v.list_categories(None, None).map_err(|e| e.to_string());
             let _ = weak.upgrade_in_event_loop(move |win| match (splits, cats) {
                 // locked, another vault or privacy mode on while loading: the dialog stays closed
                 _ if blocked(&win) || !vault_of(&slot).is_some_and(|cur| Arc::ptr_eq(&cur, &v)) => {
                 }
-                (Ok(splits), Ok(cats)) => {
-                    let mut drafts: Vec<SplitDraft> = splits
+                (Ok((state, tags)), Ok(cats)) => {
+                    let mut drafts: Vec<SplitDraft> = state
+                        .parts
                         .iter()
                         .map(|s| SplitDraft {
                             uuid: Some(s.uuid.clone()),
+                            initial_tags: state
+                                .tags_by_uuid
+                                .get(&s.uuid)
+                                .cloned()
+                                .unwrap_or_default(),
+                            edited_tags: None,
                             category_index: s
                                 .category_id
                                 .and_then(|id| cats.iter().position(|c| c.id == id))
@@ -520,7 +541,10 @@ fn wire_splits(win: &MainWindow, slot: &VaultSlot) {
                         })
                         .collect();
                     while drafts.len() < 2 {
-                        drafts.push(SplitDraft::default());
+                        drafts.push(SplitDraft {
+                            initial_tags: state.common_tag_ids.clone(),
+                            ..Default::default()
+                        });
                     }
                     win.set_sp_title(title.into());
                     win.set_sp_amount(planning::euro(cents).into());
@@ -528,6 +552,8 @@ fn wire_splits(win: &MainWindow, slot: &VaultSlot) {
                     with_ui(|u| {
                         u.split_booking = Some((booking, cents));
                         u.split_categories = cats;
+                        u.split_tags = tags;
+                        u.common_tags = state.common_tag_ids;
                         u.drafts = drafts;
                     });
                     render_splits(&win);
@@ -558,9 +584,31 @@ fn wire_splits(win: &MainWindow, slot: &VaultSlot) {
     });
 
     let weak = win.as_weak();
+    win.on_split_tag(move |i, choice| {
+        let Some(win) = weak.upgrade() else { return };
+        if choice <= 0 || blocked(&win) {
+            return;
+        }
+        with_ui(|u| {
+            if let (Some(tag), Some(row)) = (
+                u.split_tags.get((choice - 1) as usize),
+                u.drafts.get_mut(i as usize),
+            ) {
+                row.toggle_tag(tag.id);
+            }
+        });
+        render_splits(&win);
+    });
+
+    let weak = win.as_weak();
     win.on_split_add(move || {
         if let Some(win) = weak.upgrade() {
-            with_ui(|u| u.drafts.push(SplitDraft::default()));
+            with_ui(|u| {
+                u.drafts.push(SplitDraft {
+                    initial_tags: u.common_tags.clone(),
+                    ..Default::default()
+                })
+            });
             render_splits(&win);
         }
     });
