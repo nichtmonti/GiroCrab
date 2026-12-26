@@ -180,8 +180,22 @@ struct TagFilterPopover: View {
         .accessibilityAddTraits(checked ? .isSelected : [])
     }
 
-    @ViewBuilder
     private func figures(_ total: TagTotal?) -> some View {
+        VStack(alignment: stacksFigures ? .leading : .trailing, spacing: 2) {
+            mainFigures(total)
+            if let total, !total.otherCurrencies.isEmpty {
+                let extra = total.otherCurrencies.map { Money.format($0.cents, currency: $0.currency) }.joined(separator: " · ")
+                Text("Zusätzlich: \(extra)")
+                    .appFont(.caption, monospacedDigit: true)
+                    .foregroundStyle(Theme.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .sensitive(.amounts)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func mainFigures(_ total: TagTotal?) -> some View {
         if totals == nil {
             ProgressView().controlSize(.mini)
         } else {

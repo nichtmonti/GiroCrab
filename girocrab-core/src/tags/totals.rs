@@ -10,8 +10,9 @@ use std::collections::HashMap;
 use rusqlite::params_from_iter;
 
 use crate::error::CoreError;
-use crate::models::BookingFilter;
+use crate::models::{BookingFilter, CurrencyAmount};
 use crate::vault::Vault;
+use crate::vault::bookings::KeptEntry;
 
 /// Bookings and their sum for one tag (or for the untagged bookings).
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
@@ -24,6 +25,9 @@ pub struct TagTotal {
     /// carry the tag (#2773), with a category filter only those of that category,
     /// like the list's sums.
     pub sum_cents: i64,
+    /// Separate net sums excluded from sum_cents, ordered by currency.
+    #[cfg_attr(feature = "serde", serde(default))]
+    pub other_currencies: Vec<CurrencyAmount>,
 }
 
 /// A tag's live bookings on one account.
@@ -133,10 +137,7 @@ impl Vault {
 
 /// Bookings and sum per tag of the `(booking id, part uuid, share)` entries `kept` (those of
 /// one booking next to each other), plus the untagged row; one pass over the live tags' links.
-fn totals_of(
-    db: &rusqlite::Connection,
-    kept: Vec<(i64, String, i64)>,
-) -> Result<Vec<TagTotal>, CoreError> {
+fn totals_of(db: &rusqlite::Connection, kept: Vec<KeptEntry>) -> Result<Vec<TagTotal>, CoreError> {
     // booking -> (part uuid, tag) of its live tags
     let mut links: HashMap<i64, Vec<(String, i64)>> = HashMap::new();
     let mut stmt = db.prepare(
@@ -158,7 +159,14 @@ fn totals_of(
     // this booking's sum per tag (`None` = its entries without a tag), reused
     let mut sums: Vec<(Option<i64>, i64)> = Vec::new();
     let mut entries = kept.into_iter().peekable();
-    while let Some((id, part, share)) = entries.next() {
+    let mut extra = HashMap::<Option<i64>, std::collections::BTreeMap<String, i64>>::new();
+    while let Some(KeptEntry {
+        id,
+        part,
+        share,
+        other_currency,
+    }) = entries.next()
+    {
         let tags = links.get(&id).map(Vec::as_slice).unwrap_or_default();
         let mut add = |part: &str, share: i64| {
             let mut tagged = false;
@@ -171,10 +179,21 @@ fn totals_of(
             }
         };
         add(&part, share);
-        while let Some((_, part, share)) = entries.next_if(|e| e.0 == id) {
+        while let Some(KeptEntry { part, share, .. }) = entries.next_if(|e| e.id == id) {
             add(&part, share);
         }
         for (tag, sum) in sums.drain(..) {
+            let sum = if let Some(currency) = &other_currency {
+                let net = extra
+                    .entry(tag)
+                    .or_default()
+                    .entry(currency.clone())
+                    .or_default();
+                *net = net.saturating_add(sum);
+                0
+            } else {
+                sum
+            };
             match tag {
                 Some(tag) => {
                     let e = per_tag.entry(tag).or_default();
@@ -188,12 +207,21 @@ fn totals_of(
             }
         }
     }
+    let mut amounts = |tag| {
+        extra
+            .remove(&tag)
+            .into_iter()
+            .flatten()
+            .map(|(currency, cents)| CurrencyAmount { currency, cents })
+            .collect()
+    };
     let mut out: Vec<TagTotal> = per_tag
         .into_iter()
         .map(|(tag, (count, sum))| TagTotal {
             tag_id: Some(tag),
             booking_count: count,
             sum_cents: sum,
+            other_currencies: amounts(Some(tag)),
         })
         .collect();
     out.sort_by_key(|t| t.tag_id);
@@ -202,6 +230,7 @@ fn totals_of(
             tag_id: None,
             booking_count: untagged_count,
             sum_cents: untagged_sum,
+            other_currencies: amounts(None),
         });
     }
     Ok(out)

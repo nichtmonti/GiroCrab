@@ -1880,19 +1880,25 @@ impl Vault {
     }
 }
 
+pub(crate) struct KeptEntry {
+    pub id: i64,
+    pub part: String,
+    pub share: i64,
+    pub other_currency: Option<String>,
+}
+
 impl Vault {
-    /// `(booking id, part uuid, KPI share)` of every entry `filter` keeps, for aggregates over
+    /// Booking ID, part UUID, share and any separate currency of every entry `filter` keeps, for aggregates over
     /// a filter (tag totals, #228): an unsplit booking once with part `""`, a split booking
     /// with each part the filter's category and tags match (#1662, #2773). Where the filter
     /// `filters_by_class` or names a loan, the parts SQL can't apply (`keeps`) come from
     /// `booking_classes` per entry. Entries of one booking follow each other. Bookings in
-    /// other currencies stay kept (for counts) with share `0` when `counts_in_sums` excludes
-    /// them (#569, #2335).
+    /// other currencies keep their share separately from the main sum (#2346).
     pub(crate) fn kept_entries(
         &self,
         db: &rusqlite::Connection,
         filter: &BookingFilter,
-    ) -> Result<Vec<(i64, String, i64)>, CoreError> {
+    ) -> Result<Vec<KeptEntry>, CoreError> {
         let classes = if filters_by_class(filter) || has_loan_account(db, &filter.account_ids)? {
             Some(self.booking_classes(db)?)
         } else {
@@ -1941,16 +1947,27 @@ impl Vault {
         };
         for row in rows {
             let (id, share, currency) = row?;
-            let counts = scope.counts_currency(&currency);
+            let other_currency =
+                (!scope.counts_currency(&currency)).then(|| currency.to_uppercase());
             if !split_ids.contains(&id) {
                 if kept(id, None) {
-                    out.push((id, String::new(), if counts { share } else { 0 }));
+                    out.push(KeptEntry {
+                        id,
+                        part: String::new(),
+                        share,
+                        other_currency,
+                    });
                 }
                 continue;
             }
             for p in split.get(&id).map(Vec::as_slice).unwrap_or_default() {
                 if kept(id, Some(&p.uuid)) {
-                    out.push((id, p.uuid.clone(), if counts { p.share } else { 0 }));
+                    out.push(KeptEntry {
+                        id,
+                        part: p.uuid.clone(),
+                        share: p.share,
+                        other_currency: other_currency.clone(),
+                    });
                 }
             }
         }

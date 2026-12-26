@@ -1007,6 +1007,27 @@ fn tag_totals_keeps_count_and_skips_other_currencies_in_sum() {
     v.set_booking_tags(eur_tx, vec![trip]).unwrap();
     v.set_booking_tags(usd_whole, vec![trip, only_usd]).unwrap();
 
+    let rows = v.tag_totals(BookingFilter::default()).unwrap();
+    for (tag, cents) in [(trip, -70_00), (only_usd, -40_00)] {
+        let row = rows.iter().find(|r| r.tag_id == Some(tag)).unwrap();
+        assert_eq!(
+            row.other_currencies,
+            [crate::models::CurrencyAmount {
+                currency: "USD".into(),
+                cents
+            }]
+        );
+    }
+    assert!(
+        v.tag_totals(BookingFilter {
+            account_ids: vec![usd],
+            ..Default::default()
+        })
+        .unwrap()
+        .iter()
+        .all(|r| r.other_currencies.is_empty())
+    );
+
     // SQL path (BookingScope::All): booking_count stays complete, sum_cents is EUR only
     assert_eq!(
         totals(&v, BookingFilter::default()),

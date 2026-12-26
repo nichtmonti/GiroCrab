@@ -1297,8 +1297,8 @@ pub struct CurrencyWealthHistory {
     pub points: Vec<WealthHistoryPoint>,
 }
 
-/// An amount in one currency: what a category holds in currencies other than EUR (#1049).
-#[derive(Debug, Clone, uniffi::Record)]
+/// An amount in one currency for a category or tag (#1049, #2346).
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct CurrencyAmount {
     pub currency: String,
