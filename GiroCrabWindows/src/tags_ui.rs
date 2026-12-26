@@ -8,7 +8,7 @@ use std::sync::{Arc, Mutex};
 
 use girocrab_core::tags::{BookingTag, Tag};
 use girocrab_core::{Category, CategoryBudgetStatus, TransferTemplate, Vault};
-use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
+use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel};
 
 use crate::planning::{self, SplitDraft, TemplateForm};
 use crate::{
@@ -77,21 +77,29 @@ fn selected_booking() -> Option<(i64, String, i64, Vec<BookingTag>)> {
     })
 }
 
-/// Sets the tags of the selected booking in the loaded rows (before the reload confirms them).
-fn set_row_tags(booking: i64, tags: Vec<BookingTag>) {
-    with_state(|st| {
-        if let Some(r) = st.rows.iter_mut().find(|r| r.id == booking) {
-            r.tags = tags;
-        }
-    });
-}
-
 /// Inspector line "Tag, Tag" for the selected booking.
 pub fn refresh_inspector_tags(win: &MainWindow) {
     let text = selected_booking()
         .map(|(_, _, _, tags)| planning::tag_summary(&tags))
         .unwrap_or_default();
     win.set_inspector_tags(text.into());
+    // The tag list and booking rows reload independently. Whichever finishes last
+    // must reflect the committed membership, including after rapid successive edits.
+    if win.get_tags_open() {
+        let current = selected_booking().map(|b| b.3).unwrap_or_default();
+        let rows = win.get_tg_rows();
+        with_ui(|u| {
+            for (i, tag) in u.tags.iter().enumerate() {
+                if let Some(mut row) = rows.row_data(i) {
+                    let on = booking_has(&current, tag.id);
+                    if row.on != on {
+                        row.on = on;
+                        rows.set_row_data(i, row);
+                    }
+                }
+            }
+        });
+    }
 }
 
 /// Closes the dialogs and forgets their state when the vault locks.
@@ -208,26 +216,11 @@ where
     });
 }
 
-/// Changes the booking's tag set: updates the loaded row at once, then the vault.
+/// Only the successful reload changes the displayed tags. Split bookings can be rejected.
 fn booking_tag_change(win: &MainWindow, v: &Arc<Vault>, tag: Option<Tag>, add: Option<bool>) {
-    let Some((booking, _, _, current)) = selected_booking() else {
+    let Some((booking, _, _, _)) = selected_booking() else {
         return;
     };
-    let ids: Vec<i64> = current.iter().map(|t| t.id).collect();
-    let new_ids = match (&tag, add) {
-        (Some(t), Some(a)) => planning::with_tag(&ids, t.id, a),
-        _ => Vec::new(),
-    };
-    let all = with_ui(|u| u.tags.clone());
-    let new_tags: Vec<BookingTag> = new_ids
-        .iter()
-        .filter_map(|id| all.iter().find(|t| t.id == *id))
-        .map(|t| BookingTag {
-            id: t.id,
-            name: t.name.clone(),
-            color_hex: t.color_hex.clone(),
-        })
-        .collect();
     let select = tag.as_ref().map(|t| t.id);
     tag_job(win, v, select, "Tags der Buchung gespeichert.", move |v| {
         let change = match (tag, add) {
@@ -247,8 +240,6 @@ fn booking_tag_change(win: &MainWindow, v: &Arc<Vault>, tag: Option<Tag>, add: O
             Err("Die Buchung ist aufgeteilt, ihre Teile haben eigene Tags.".to_string())
         }
     });
-    set_row_tags(booking, new_tags);
-    refresh_inspector_tags(win);
 }
 
 fn wire_tags(win: &MainWindow, slot: &VaultSlot) {

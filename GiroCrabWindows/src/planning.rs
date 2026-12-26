@@ -285,15 +285,6 @@ pub fn tag_detail(booking_count: u32) -> String {
     }
 }
 
-/// The tag ids after adding (`add`) or removing `tag` from `ids`; no duplicates, order kept.
-pub fn with_tag(ids: &[i64], tag: i64, add: bool) -> Vec<i64> {
-    let mut out: Vec<i64> = ids.iter().copied().filter(|i| *i != tag).collect();
-    if add {
-        out.push(tag);
-    }
-    out
-}
-
 /// Indexes of the tags a tag can be merged into: all but the selected one, in list order.
 pub fn merge_candidates(count: usize, selected: usize) -> Vec<usize> {
     (0..count).filter(|i| *i != selected).collect()
@@ -359,10 +350,6 @@ mod tests {
         assert_eq!(tag_detail(0), "unbenutzt");
         assert_eq!(tag_detail(1), "1 Buchung");
         assert_eq!(tag_detail(7), "7 Buchungen");
-        assert_eq!(with_tag(&[1, 2], 3, true), vec![1, 2, 3]);
-        assert_eq!(with_tag(&[1, 2, 3], 2, true), vec![1, 3, 2]);
-        assert_eq!(with_tag(&[1, 2, 3], 2, false), vec![1, 3]);
-        assert_eq!(with_tag(&[1], 9, false), vec![1]);
         assert_eq!(merge_candidates(4, 1), vec![0, 2, 3]);
         assert!(merge_candidates(1, 0).is_empty());
     }
