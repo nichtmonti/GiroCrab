@@ -6,24 +6,24 @@ Stand 26.12.2026 · Öffentlich · Separater Branch `worklog`
 
 ## Jetzt
 
-Für #3965–#3970 und #3982–#3984 vor der Freigabe das CodeRabbit-Review auf dem jeweiligen aktuellen Commit prüfen. Abgebrochene CI-Läufe separat prüfen.
+Schwerpunkt sind Core, Linux-App, lokale Schnittstelle, CI und Doku. macOS kommt gelegentlich dazu. Android und Windows stehen unter [Nachrangig](#nachrangig-android-und-windows).
+
+Für #3965–#3970 und #3982–#3984 vor der Freigabe das CodeRabbit-Review auf dem jeweiligen aktuellen Commit prüfen. Abgebrochene Checks gibt es bei [#3900](https://github.com/GiroCrab/GiroCrab/pull/3900), [#3966](https://github.com/GiroCrab/GiroCrab/pull/3966), [#3968](https://github.com/GiroCrab/GiroCrab/pull/3968) und [#3970](https://github.com/GiroCrab/GiroCrab/pull/3970).
 
 | PR | Stand | Nächster Schritt |
 |---|---|---|
-| [#3966](https://github.com/GiroCrab/GiroCrab/pull/3966) · Split-Tags im Core | Entwurf · [#2773](https://github.com/GiroCrab/GiroCrab/issues/2773) | Konflikt in `girocrab-core/src/tags/part_tests.rs` nachziehen. Review bezieht sich auf einen früheren Commit. Apple- und Windows-Editor folgen getrennt. |
-| [#3969](https://github.com/GiroCrab/GiroCrab/pull/3969) · Datenschutz auf Apple | Entwurf · [#3760](https://github.com/GiroCrab/GiroCrab/issues/3760) | Konflikt in `GiroCrabApp/Sources/GiroCrabUI/BookingCategoryMenu.swift` auflösen. |
-| [#3965](https://github.com/GiroCrab/GiroCrab/pull/3965) · Windows-Taganzeige | Entwurf · [#2773](https://github.com/GiroCrab/GiroCrab/issues/2773) | Abgelehnte Änderung im Inspektor prüfen. |
+| [#3966](https://github.com/GiroCrab/GiroCrab/pull/3966) · Split-Tags im Core | Entwurf, Konflikt · [#2773](https://github.com/GiroCrab/GiroCrab/issues/2773) | Der Konflikt mit #3904 liegt in `girocrab-core/src/tags/part_tests.rs`. Nach dem Rebase Core- und Linux-Tests wiederholen. Der Linux-Dialog lädt seine Daten jetzt über `split_editor_state`. Das Speichern der Tags ist noch an keinen Dialog angebunden. |
+| [#3969](https://github.com/GiroCrab/GiroCrab/pull/3969) · Datenschutz auf Apple | Entwurf, Konflikt · [#3760](https://github.com/GiroCrab/GiroCrab/issues/3760) | Konflikt in `GiroCrabApp/Sources/GiroCrabUI/BookingCategoryMenu.swift` auflösen. |
 | [#3967](https://github.com/GiroCrab/GiroCrab/pull/3967) · Investment-Rolle | Entwurf · [#3667](https://github.com/GiroCrab/GiroCrab/issues/3667) | Abgleichtest. Migration und Vorrang der Kategorie bleiben offen. |
-| [#3968](https://github.com/GiroCrab/GiroCrab/pull/3968) · Android-Summen | Entwurf · [#3148](https://github.com/GiroCrab/GiroCrab/issues/3148) | Fehlerfall prüfen. Monatskopf und Top-Kategorien separat behandeln. |
 | [#3970](https://github.com/GiroCrab/GiroCrab/pull/3970) · Datenschutz unter Linux | Entwurf · [#3760](https://github.com/GiroCrab/GiroCrab/issues/3760) | Schwärzung in der App prüfen. |
 | [#3982](https://github.com/GiroCrab/GiroCrab/pull/3982) · Umbuchungen | Entwurf · [#3510](https://github.com/GiroCrab/GiroCrab/issues/3510) | Prüffall für Einkauf und Erstattung. Umstellung bestehender Tresore separat planen. |
 | [#3983](https://github.com/GiroCrab/GiroCrab/pull/3983) · Kategorievorschläge | Entwurf · [#3151](https://github.com/GiroCrab/GiroCrab/issues/3151) | Core prüfen, danach Dialoge anbinden. |
-| [#3984](https://github.com/GiroCrab/GiroCrab/pull/3984) · Tag-Summen | Entwurf · [#2346](https://github.com/GiroCrab/GiroCrab/issues/2346) | Fremdwährungsanzeige prüfen. Händler und Dashboard getrennt behandeln. |
-| [#3900](https://github.com/GiroCrab/GiroCrab/pull/3900) · macOS-Tests | Offen | Schwärzung und Layout ohne Bildvergleiche prüfen. |
+| [#3984](https://github.com/GiroCrab/GiroCrab/pull/3984) · Tag-Summen | Entwurf · [#2346](https://github.com/GiroCrab/GiroCrab/issues/2346) | Fremdwährungsanzeige auf dem Mac prüfen, Vorher- und Nachher-Screenshots ergänzen. Händler und Dashboard getrennt behandeln. |
+| [#3900](https://github.com/GiroCrab/GiroCrab/pull/3900) · macOS-Tests | Entwurf | Schwärzung und Layout ohne Bildvergleiche prüfen. |
 
 - [ ] [#3667](https://github.com/GiroCrab/GiroCrab/issues/3667) **Vor 1.0 geplant, unbesetzt** — Investment-Rolle für eindeutige Bestandskategorien übernehmen und Abgleich mit zwei Geräten testen. Danach Kategorie vor Kontoart, Text und Händlerart auswerten. Reihenfolge mit [#3735](https://github.com/GiroCrab/GiroCrab/issues/3735) abstimmen.
 - [ ] [#3510](https://github.com/GiroCrab/GiroCrab/issues/3510) **Umbuchungen** — Bestehende Tresore anhand von [#3895](https://github.com/GiroCrab/GiroCrab/pull/3895) prüfen. Reihenfolge eigener Regeln und manuell umkategorisierte Gegenbuchungen klären.
-- [ ] [#3148](https://github.com/GiroCrab/GiroCrab/issues/3148) **Android** — [Rückmeldung](https://github.com/GiroCrab/GiroCrab/issues/3148#issuecomment-8072124735) liegt vor. Bei fehlender Kernsumme keine Ersatzrechnung im eigenen Tresor. Monatskopf und Top-Kategorien getrennt prüfen. Dialogprüfung mit [#1431](https://github.com/GiroCrab/GiroCrab/issues/1431) abstimmen.
+- [ ] [#3974](https://github.com/GiroCrab/GiroCrab/issues/3974) **Abgleich mit drei Geräten** — Eine Tag-Änderung an einem Teil kann je nach Reihenfolge verloren gehen. Folge von [#3904](https://github.com/GiroCrab/GiroCrab/pull/3904), braucht einen eigenen Schema-Schritt. Offen ist, wie lange Angaben zu entfernten Teilen aufbewahrt werden. Dabei auch prüfen, dass entfernte Tags nicht zurückkehren.
 - [ ] [#2171](https://github.com/GiroCrab/GiroCrab/issues/2171) **App-Protokoll** — Alle vier Schritte gemergt. SQLite-Pfade und wartende Einträge sind im Review geklärt. Zwei spätere Hinweise bleiben offen. [Sperre bei Dateizugriff](https://github.com/GiroCrab/GiroCrab/pull/3840#discussion_r5059899446) und [fehlgeschlagene Löschung](https://github.com/GiroCrab/GiroCrab/pull/3840#discussion_r5059899448) prüfen.
 
 ### Arbeitsstände im Fork
@@ -35,7 +35,7 @@ Ausgangspunkt ist [312a5f61](https://github.com/GiroCrab/GiroCrab/commit/312a5f6
 | [`fix/android-flow-fallback`](https://github.com/nichtmonti/GiroCrab/tree/fix/android-flow-fallback) | [#3148](https://github.com/GiroCrab/GiroCrab/issues/3148) | Bei fehlender Kernsumme Hinweis statt Ersatzsumme. Android-Testlauf steht aus. |
 | [`fix/category-name-privacy`](https://github.com/nichtmonti/GiroCrab/tree/fix/category-name-privacy) | [#3760](https://github.com/GiroCrab/GiroCrab/issues/3760) | 47 direkte Einstufungen in 26 Dateien ersetzt. Datenschutz-Lint bestanden. Weitere Ansichten bleiben offen. |
 | [`fix/windows-confirm-tags`](https://github.com/nichtmonti/GiroCrab/tree/fix/windows-confirm-tags) | [#2773](https://github.com/GiroCrab/GiroCrab/issues/2773) | Bei abgelehnter Änderung bleiben die gespeicherten Tags sichtbar. |
-| [`feat/split-draft-tags`](https://github.com/nichtmonti/GiroCrab/tree/feat/split-draft-tags) | [#2773](https://github.com/GiroCrab/GiroCrab/issues/2773) | Core, Apple und Windows speichern Tags zusammen mit der Aufteilung. Abnahme auf den Zielplattformen offen. |
+| [`feat/split-draft-tags`](https://github.com/nichtmonti/GiroCrab/tree/feat/split-draft-tags) | [#2773](https://github.com/GiroCrab/GiroCrab/issues/2773) | Der Core-Teil ist [#3966](https://github.com/GiroCrab/GiroCrab/pull/3966). Die Anbindung in den Dialogen von Apple und Windows liegt nur hier. Abnahme auf den Zielplattformen offen. |
 | [`feat/split-category-suggestions`](https://github.com/nichtmonti/GiroCrab/tree/feat/split-category-suggestions) | [#3151](https://github.com/GiroCrab/GiroCrab/issues/3151) | Vorschlag für den ersten Teil und zuletzt verwendete Kategorien im Core. Aufruf aus den Apps offen. |
 | [`feat/category-role-upgrade`](https://github.com/nichtmonti/GiroCrab/tree/feat/category-role-upgrade) | [#3667](https://github.com/GiroCrab/GiroCrab/issues/3667) | Abgleich der automatischen Investment-Rolle und Prüffall für die Startregeln aus #3510. Keine Änderung an bestehenden Tresoren. |
 | [`feat/tag-other-currencies`](https://github.com/nichtmonti/GiroCrab/tree/feat/tag-other-currencies) | [#2346](https://github.com/GiroCrab/GiroCrab/issues/2346) | Core und Apple-Tagfilter zeigen Fremdwährungen getrennt. Händler und Dashboard bleiben offen. |
@@ -56,12 +56,25 @@ Ausgangspunkt ist [312a5f61](https://github.com/GiroCrab/GiroCrab/commit/312a5f6
 - [x] [#3892](https://github.com/GiroCrab/GiroCrab/pull/3892) ermöglicht explizite Tags je Teil in `set_splits`.
 - [ ] Apple: Entwurf im Aufteilen-Dialog mit neuen und vorhandenen Teilen testen. Speichern und Abbrechen auf Mac, iPhone und iPad prüfen.
 - **Kategorievorgabe beibehalten** — Apple und Linux übernehmen die Kategorie für den Restbetrag. Weitere Teile bleiben bewusst leer ([#3151](https://github.com/GiroCrab/GiroCrab/issues/3151)). Die abweichende Idee aus #2773 ist kein Fehler. Bereits gesetzte Tags werden weiter vererbt, damit die Tag-Summen stabil bleiben.
-- [ ] Windows: Tag-Auswahl im Aufteilen-Dialog testen. Bei einer aufgeteilten Buchung einen Tag für die ganze Buchung ändern. Nach Ablehnung müssen Zeile und Inspektor unverändert bleiben.
-- [ ] Android: Bearbeitung je Teil im Android-Plan mit tilllt abstimmen. Keine eigene Android-Implementierung eingeplant.
 
 **Abnahme** — 100 € mit Kategorie und „Urlaub“ in 70 € und 30 € aufteilen. Bei 30 € den Tag entfernen. Nach erneutem Öffnen zeigt die Buchung „Urlaub“ einmal, Filter und Summe zählen 70 €. Abbrechen verändert nichts. Vor Abschluss offene Plattformarbeit ausdrücklich abgrenzen und verlinken.
 
+## Nachrangig: Android und Windows
+
+Nur bei konkretem Anlass weiterführen.
+
+| PR | Stand | Nächster Schritt |
+|---|---|---|
+| [#3965](https://github.com/GiroCrab/GiroCrab/pull/3965) · Windows-Taganzeige | Entwurf · [#2773](https://github.com/GiroCrab/GiroCrab/issues/2773) | Abgelehnte Änderung im Inspektor prüfen. |
+| [#3968](https://github.com/GiroCrab/GiroCrab/pull/3968) · Android-Summen | Entwurf · [#3148](https://github.com/GiroCrab/GiroCrab/issues/3148) | Fehlerfall prüfen. Monatskopf und Top-Kategorien separat behandeln. |
+
+- [ ] [#3148](https://github.com/GiroCrab/GiroCrab/issues/3148) **Android** — [Rückmeldung](https://github.com/GiroCrab/GiroCrab/issues/3148#issuecomment-8072124735) liegt vor. Bei fehlender Kernsumme keine Ersatzrechnung im eigenen Tresor. Monatskopf und Top-Kategorien getrennt prüfen. Dialogprüfung mit [#1431](https://github.com/GiroCrab/GiroCrab/issues/1431) abstimmen.
+- [ ] [#2773](https://github.com/GiroCrab/GiroCrab/issues/2773) **Windows** — Tag-Auswahl im Aufteilen-Dialog testen. Bei einer aufgeteilten Buchung einen Tag für die ganze Buchung ändern. Nach Ablehnung müssen Zeile und Inspektor unverändert bleiben.
+- [ ] [#2773](https://github.com/GiroCrab/GiroCrab/issues/2773) **Android** — Bearbeitung je Teil im Android-Plan mit tilllt abstimmen. Keine eigene Android-Implementierung eingeplant.
+
 ## Wiedervorlage
+
+Die ADR-Entwürfe [#1871](https://github.com/GiroCrab/GiroCrab/pull/1871), [#1966](https://github.com/GiroCrab/GiroCrab/pull/1966), [#3302](https://github.com/GiroCrab/GiroCrab/pull/3302) und [#3303](https://github.com/GiroCrab/GiroCrab/pull/3303) haben Konflikte mit main. Vor einer Entscheidung nachziehen.
 
 | Wenn … | Dann … |
 |---|---|
