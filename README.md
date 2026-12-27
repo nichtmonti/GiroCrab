@@ -2,24 +2,23 @@
 
 [Eintrag ergänzen](https://github.com/nichtmonti/GiroCrab/edit/worklog/README.md) · [Offene PRs](https://github.com/GiroCrab/GiroCrab/pulls?q=is%3Apr+is%3Aopen+author%3Anichtmonti) · [Mir zugewiesen](https://github.com/GiroCrab/GiroCrab/issues?q=is%3Aissue+is%3Aopen+assignee%3Anichtmonti) · [Gemergte PRs](https://github.com/GiroCrab/GiroCrab/pulls?q=is%3Apr+is%3Amerged+author%3Anichtmonti)
 
-Stand 26.12.2026 · Öffentlich · Separater Branch `worklog`
+Stand 27.12.2026 · Öffentlich · Separater Branch `worklog`
 
 ## Jetzt
 
 Schwerpunkt sind Core, Linux-App, lokale Schnittstelle, CI und Doku. macOS kommt gelegentlich dazu. Android und Windows stehen unter [Nachrangig](#nachrangig-android-und-windows).
 
-1. #3966 und #3969 sind auf main nachgezogen, die Konflikte sind gelöst. Vor der Freigabe die CI auf dem neuen Stand prüfen.
-2. Für die neun Entwürfe #3965–#3970 und #3982–#3984 fehlt ein bestätigtes CodeRabbit-Review auf dem aktuellen Commit. Bei #3966 bezieht sich das Review auf `ae77d0d`, der aktuelle Stand ist `4a0e227`.
-3. Bei #3900, #3966, #3968 und #3970 stehen abgebrochene Checks neben erfolgreichen Läufen. Vor einem Neustart prüfen, ob derselbe Job für denselben Commit bereits erfolgreich war.
+1. #3966, #3967, #3982 und #3983 sind bereit zum Review, die CI ist grün und kein automatischer Hinweis ist offen. Sie warten auf Maintainer.
+2. Nach dem Merge von #3966 den Aufteilen-Dialog für Windows und Apple auf main nachziehen.
+3. #3969 und #3984 brauchen eine Prüfung auf dem Mac.
 
 | PR | Stand | Nächster Schritt |
 |---|---|---|
-| [#3966](https://github.com/GiroCrab/GiroCrab/pull/3966) · Split-Tags im Core | Entwurf · [#2773](https://github.com/GiroCrab/GiroCrab/issues/2773) | Auf main nachgezogen, Core-Tests danach bestanden. Linux-Tests in der CI prüfen. Der Linux-Dialog lädt seine Daten jetzt über `split_editor_state`. Das Speichern der Tags ist noch an keinen Dialog angebunden. |
-| [#3969](https://github.com/GiroCrab/GiroCrab/pull/3969) · Datenschutz auf Apple | Entwurf · [#3760](https://github.com/GiroCrab/GiroCrab/issues/3760) | Auf main nachgezogen. Den Job `swift` in der CI prüfen, lokal ist Swift nicht gebaut. Danach die Schwärzung auf dem Mac ansehen. |
-| [#3967](https://github.com/GiroCrab/GiroCrab/pull/3967) · Investment-Rolle | Entwurf · [#3667](https://github.com/GiroCrab/GiroCrab/issues/3667) | Abgleichtest. Migration und Vorrang der Kategorie bleiben offen. |
-| [#3970](https://github.com/GiroCrab/GiroCrab/pull/3970) · Datenschutz unter Linux | Entwurf · [#3760](https://github.com/GiroCrab/GiroCrab/issues/3760) | Debian 13 und Qt 6.6 sind auf `0f473d0` grün. Kategorievorschlag im Privatmodus sowohl sichtbar als auch mit Bildschirmleser prüfen. |
-| [#3982](https://github.com/GiroCrab/GiroCrab/pull/3982) · Umbuchungen | Entwurf · [#3510](https://github.com/GiroCrab/GiroCrab/issues/3510) | Der Test verlangt die fehlerhafte Zwischenzuordnung als Umbuchung nicht mehr. Die automatische Zuordnung und die Migration bestehender Tresore bleiben offen. |
-| [#3983](https://github.com/GiroCrab/GiroCrab/pull/3983) · Kategorievorschläge | Entwurf · [#3151](https://github.com/GiroCrab/GiroCrab/issues/3151) | Beim Anbinden der Dialoge die Reihenfolge Kategorie → Regel → Verlauf prüfen. Weitere Teile bleiben leer. Bis zu fünf zuletzt verwendete Kategorien anbieten, denselben Händler zuerst. |
+| [#3966](https://github.com/GiroCrab/GiroCrab/pull/3966) · Split-Tags im Core | Bereit zum Review · [#2773](https://github.com/GiroCrab/GiroCrab/issues/2773) | Merge abwarten. Das Speichern der Tags ist noch an keinen Dialog angebunden, das folgt getrennt. |
+| [#3969](https://github.com/GiroCrab/GiroCrab/pull/3969) · Datenschutz auf Apple | Entwurf · [#3760](https://github.com/GiroCrab/GiroCrab/issues/3760) | `swift` ist nur wegen [#4026](https://github.com/GiroCrab/GiroCrab/issues/4026) rot, auf main behoben. Branch auf main nachziehen, danach die Schwärzung auf dem Mac ansehen. |
+| [#3967](https://github.com/GiroCrab/GiroCrab/pull/3967) · Investment-Rolle | Bereit zum Review · [#3667](https://github.com/GiroCrab/GiroCrab/issues/3667) | Merge abwarten. Der PR ergänzt nur einen Test. Migration und Vorrang der Kategorie bleiben offen. |
+| [#3982](https://github.com/GiroCrab/GiroCrab/pull/3982) · Umbuchungen | Bereit zum Review · [#3510](https://github.com/GiroCrab/GiroCrab/issues/3510) | Merge abwarten. Die automatische Zuordnung und die Migration bestehender Tresore bleiben offen. |
+| [#3983](https://github.com/GiroCrab/GiroCrab/pull/3983) · Kategorievorschläge | Bereit zum Review · [#3151](https://github.com/GiroCrab/GiroCrab/issues/3151) | Merge abwarten. Beim Anbinden der Dialoge die Vorschläge außerhalb des Hauptthreads laden: Ohne Kategorie an der Buchung dauerte der Aufruf in einem Demo-Tresor mit 208.000 Buchungen 0,7 bis 1,2 s. |
 | [#3984](https://github.com/GiroCrab/GiroCrab/pull/3984) · Tag-Summen | Entwurf · [#2346](https://github.com/GiroCrab/GiroCrab/issues/2346) | Swift-CI grün. Auf dem Mac reine USD-Tags, gemischte Währungen und Summen von null prüfen. Vorher- und Nachher-Screenshots ergänzen. Händler und Dashboard getrennt behandeln. |
 | [#3900](https://github.com/GiroCrab/GiroCrab/pull/3900) · macOS-Tests | Entwurf | Schwärzung und Layout ohne Bildvergleiche prüfen. |
 
@@ -44,7 +43,6 @@ Ausgangspunkt ist [312a5f61](https://github.com/GiroCrab/GiroCrab/commit/312a5f6
 
 ### Prüfstand vom 26.12.
 
-- [#3970](https://github.com/GiroCrab/GiroCrab/pull/3970) — Der lokale Linux-Test `dispatch::tests::privacy_level_by_name` bestand auf `15b875e`. Die spätere Änderung für Bildschirmleser braucht eine eigene Sicht- und Bedienprüfung.
 - [#3982](https://github.com/GiroCrab/GiroCrab/pull/3982), [#3983](https://github.com/GiroCrab/GiroCrab/pull/3983) und [#3984](https://github.com/GiroCrab/GiroCrab/pull/3984) — Laut PR-Beschreibungen bestanden im gemeinsamen Linux-Lauf 4.344 Core-Tests und elf weitere Tests für Währungen und Schema. 15 Tests wurden ignoriert. Clippy mit `serde` blieb ohne Befund.
 
 **Frühere Arbeitsstände im Fork**
@@ -95,12 +93,18 @@ Die ADR-Entwürfe [#1871](https://github.com/GiroCrab/GiroCrab/pull/1871), [#196
 - [ ] [#3735](https://github.com/GiroCrab/GiroCrab/issues/3735) — [#3730](https://github.com/GiroCrab/GiroCrab/issues/3730) und [#3731](https://github.com/GiroCrab/GiroCrab/issues/3731) nur vor dem Release Candidate mit vollständigen Umstiegstests. [#3732](https://github.com/GiroCrab/GiroCrab/issues/3732), [#3733](https://github.com/GiroCrab/GiroCrab/issues/3733) und [#3734](https://github.com/GiroCrab/GiroCrab/issues/3734) nach 1.0.
 
 - [ ] [#3740](https://github.com/GiroCrab/GiroCrab/issues/3740) — übrige Browserimporte nach AirPlus. Zuständigkeit für Teil 2 klären.
-- [ ] [#3760](https://github.com/GiroCrab/GiroCrab/issues/3760) — Apple- und Linux-Ansichten auf die Einstufung des Core umstellen und verbleibende direkte Einstufungen abbauen.
+- [ ] [#3760](https://github.com/GiroCrab/GiroCrab/issues/3760) — Linux ist mit [#3970](https://github.com/GiroCrab/GiroCrab/pull/3970) umgestellt. Dort noch die Ansichten im Privatmodus und mit Bildschirmleser prüfen. Apple folgt mit [#3969](https://github.com/GiroCrab/GiroCrab/pull/3969). Verbleibende direkte Einstufungen abbauen.
 - [ ] [#1875](https://github.com/GiroCrab/GiroCrab/issues/1875) — CI-Abdeckung und ADR-Index prüfen, Zuständigkeit für Schritte 2 und 3 klären.
 - [ ] [#3151](https://github.com/GiroCrab/GiroCrab/issues/3151) — Kategorievorschläge für Splitbuchungen. Nach [#3983](https://github.com/GiroCrab/GiroCrab/pull/3983) die Vorschläge in den Dialogen anbinden.
 - [ ] [#2646](https://github.com/GiroCrab/GiroCrab/issues/2646) — Release-Werkzeuge und reproduzierbare Builds mit [#2867](https://github.com/GiroCrab/GiroCrab/issues/2867) abgleichen.
 
 ## Erledigt
+
+### 27.12.2026
+
+- [x] [#3970](https://github.com/GiroCrab/GiroCrab/pull/3970) — Datenschutzstufe für Kategorie-, Gruppen- und Wertpapiernamen unter Linux aus dem Core.
+- [x] [#4025](https://github.com/GiroCrab/GiroCrab/pull/4025) — Vier Tests der Linux-App laufen jetzt in der CI.
+- [x] [#4026](https://github.com/GiroCrab/GiroCrab/issues/4026) — Fehler in der macOS-Buchungsliste gemeldet, der `swift` auf main rot machte. Behoben von fzwo in [#4034](https://github.com/GiroCrab/GiroCrab/pull/4034), Review dazu geschrieben.
 
 ### 26.12.2026
 
