@@ -8,17 +8,15 @@ Stand 27.12.2026 · Öffentlich · Separater Branch `worklog`
 
 Schwerpunkt sind Core, Linux-App, lokale Schnittstelle, CI und Doku. macOS kommt gelegentlich dazu. Android und Windows stehen unter [Nachrangig](#nachrangig-android-und-windows).
 
-1. #3966, #3967, #3982 und #3983 sind bereit zum Review, die CI ist grün und kein automatischer Hinweis ist offen. Sie warten auf Maintainer.
-2. Nach dem Merge von #3966 den Aufteilen-Dialog für Windows und Apple auf main nachziehen.
+1. #3967 und #3982 sind bereit zum Review und warten auf Maintainer.
+2. #3966 und #3983 sind gemergt. Jetzt den Aufteilen-Dialog für Windows und Apple auf main nachziehen und beides anbinden: Das Speichern der Tags nutzt noch kein Dialog. Die Kategorievorschläge außerhalb des Hauptthreads laden: Ohne Kategorie an der Buchung dauerte der Aufruf in einem Demo-Tresor mit 208.000 Buchungen 0,7 bis 1,2 s.
 3. #3969 und #3984 brauchen eine Prüfung auf dem Mac.
 
 | PR | Stand | Nächster Schritt |
 |---|---|---|
-| [#3966](https://github.com/GiroCrab/GiroCrab/pull/3966) · Split-Tags im Core | Bereit zum Review · [#2773](https://github.com/GiroCrab/GiroCrab/issues/2773) | Merge abwarten. Das Speichern der Tags ist noch an keinen Dialog angebunden, das folgt getrennt. |
 | [#3969](https://github.com/GiroCrab/GiroCrab/pull/3969) · Datenschutz auf Apple | Entwurf · [#3760](https://github.com/GiroCrab/GiroCrab/issues/3760) | `swift` ist nur wegen [#4026](https://github.com/GiroCrab/GiroCrab/issues/4026) rot, auf main behoben. Branch auf main nachziehen, danach die Schwärzung auf dem Mac ansehen. |
 | [#3967](https://github.com/GiroCrab/GiroCrab/pull/3967) · Investment-Rolle | Bereit zum Review · [#3667](https://github.com/GiroCrab/GiroCrab/issues/3667) | Merge abwarten. Der PR ergänzt nur einen Test. Migration und Vorrang der Kategorie bleiben offen. |
 | [#3982](https://github.com/GiroCrab/GiroCrab/pull/3982) · Umbuchungen | Bereit zum Review · [#3510](https://github.com/GiroCrab/GiroCrab/issues/3510) | Merge abwarten. Die automatische Zuordnung und die Migration bestehender Tresore bleiben offen. |
-| [#3983](https://github.com/GiroCrab/GiroCrab/pull/3983) · Kategorievorschläge | Bereit zum Review · [#3151](https://github.com/GiroCrab/GiroCrab/issues/3151) | Merge abwarten. Beim Anbinden der Dialoge die Vorschläge außerhalb des Hauptthreads laden: Ohne Kategorie an der Buchung dauerte der Aufruf in einem Demo-Tresor mit 208.000 Buchungen 0,7 bis 1,2 s. |
 | [#3984](https://github.com/GiroCrab/GiroCrab/pull/3984) · Tag-Summen | Entwurf · [#2346](https://github.com/GiroCrab/GiroCrab/issues/2346) | Swift-CI grün. Auf dem Mac reine USD-Tags, gemischte Währungen und Summen von null prüfen. Vorher- und Nachher-Screenshots ergänzen. Händler und Dashboard getrennt behandeln. |
 | [#3900](https://github.com/GiroCrab/GiroCrab/pull/3900) · macOS-Tests | Entwurf | Schwärzung und Layout ohne Bildvergleiche prüfen. |
 | [#4062](https://github.com/GiroCrab/GiroCrab/pull/4062) · Stempel beim Abgleich | Offen · [#1840](https://github.com/GiroCrab/GiroCrab/issues/1840) | CI und Review abwarten. Rund 50 weitere Schreibstellen einzeln prüfen. |
