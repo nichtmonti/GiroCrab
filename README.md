@@ -8,7 +8,7 @@ Stand 28.12.2026 · Öffentlich · Separater Branch `worklog`
 
 Schwerpunkt sind Core, Linux-App, lokale Schnittstelle, CI und Doku. macOS kommt gelegentlich dazu. Android und Windows stehen unter [Nachrangig](#nachrangig-android-und-windows).
 
-1. #1871, #1966, #3965, #3982, #3984, #4063, #4093, #4139 und #4152 sind bereit zum Review und warten auf Maintainer.
+1. #1871, #1966, #3965, #3982, #3984, #4063, #4093, #4139, #4152 und #4153 sind bereit zum Review und warten auf Maintainer.
 2. #3966 und #3983 sind gemergt. Jetzt den Aufteilen-Dialog für Windows und Apple auf main nachziehen und beides anbinden: Das Speichern der Tags nutzt noch kein Dialog. Die Kategorievorschläge außerhalb des Hauptthreads laden: Ohne Kategorie an der Buchung dauerte der Aufruf in einem Demo-Tresor mit 208.000 Buchungen 0,7 bis 1,2 s.
 3. #4049: Nach #4152 vor dem Entfernen von Teilen mit Notizen, Tags oder Verknüpfungen nachfragen. Danach Mac, iPhone, Windows und Android.
 
@@ -20,6 +20,7 @@ Schwerpunkt sind Core, Linux-App, lokale Schnittstelle, CI und Doku. macOS kommt
 | [#4093](https://github.com/GiroCrab/GiroCrab/pull/4093) · Eingabefelder unter Linux | Bereit zum Review | CI grün. Merge abwarten. Weitere Felder nach und nach umstellen. |
 | [#4139](https://github.com/GiroCrab/GiroCrab/pull/4139) · Kategorie vor Stichwort | Bereit zum Review · [#3667](https://github.com/GiroCrab/GiroCrab/issues/3667) | Zwei Fragen zur automatischen Einkommen-Rolle entscheidet das Review. [#3873](https://github.com/GiroCrab/GiroCrab/pull/3873) nutzt ebenfalls Schema 83, wer später gemergt wird, nummeriert um. |
 | [#4152](https://github.com/GiroCrab/GiroCrab/pull/4152) · Aufteilen unter Linux | Bereit zum Review · [#4049](https://github.com/GiroCrab/GiroCrab/issues/4049) | CI grün. Merge abwarten. |
+| [#4153](https://github.com/GiroCrab/GiroCrab/pull/4153) · Dependabot-PRs | Bereit zum Review | CI und Review abwarten. Nach dem Merge [#4146](https://github.com/GiroCrab/GiroCrab/pull/4146) mit `@dependabot rebase` neu starten und prüfen. |
 
 - [ ] [#3667](https://github.com/GiroCrab/GiroCrab/issues/3667) **Investment-Rolle, vor 1.0** — Rolle für Bestandskategorien und Vorrang der Kategorie stehen in [#4139](https://github.com/GiroCrab/GiroCrab/pull/4139). Reihenfolge mit [#3735](https://github.com/GiroCrab/GiroCrab/issues/3735) abstimmen.
 - [ ] [#4049](https://github.com/GiroCrab/GiroCrab/issues/4049) **Schutz vor Datenverlust, vor 1.0** — Aufteilungen: Core und lokale Schnittstelle sind mit [#4106](https://github.com/GiroCrab/GiroCrab/pull/4106) gemergt, Linux ist [#4152](https://github.com/GiroCrab/GiroCrab/pull/4152). Offen sind die Rückfrage vor dem Entfernen, das Ersetzen über das Kategoriemenü und die übrigen Apps.
