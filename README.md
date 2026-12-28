@@ -2,29 +2,29 @@
 
 [Eintrag ergänzen](https://github.com/nichtmonti/GiroCrab/edit/worklog/README.md) · [Offene PRs](https://github.com/GiroCrab/GiroCrab/pulls?q=is%3Apr+is%3Aopen+author%3Anichtmonti) · [Mir zugewiesen](https://github.com/GiroCrab/GiroCrab/issues?q=is%3Aissue+is%3Aopen+assignee%3Anichtmonti) · [Gemergte PRs](https://github.com/GiroCrab/GiroCrab/pulls?q=is%3Apr+is%3Amerged+author%3Anichtmonti)
 
-Stand 27.12.2026 · Öffentlich · Separater Branch `worklog`
+Stand 28.12.2026 · Öffentlich · Separater Branch `worklog`
 
 ## Jetzt
 
 Schwerpunkt sind Core, Linux-App, lokale Schnittstelle, CI und Doku. macOS kommt gelegentlich dazu. Android und Windows stehen unter [Nachrangig](#nachrangig-android-und-windows).
 
-1. #3967 und #3982 sind bereit zum Review und warten auf Maintainer.
+1. #3900, #3982, #3984, #4063, #4093, #4139 und #4152 sind bereit zum Review und warten auf Maintainer.
 2. #3966 und #3983 sind gemergt. Jetzt den Aufteilen-Dialog für Windows und Apple auf main nachziehen und beides anbinden: Das Speichern der Tags nutzt noch kein Dialog. Die Kategorievorschläge außerhalb des Hauptthreads laden: Ohne Kategorie an der Buchung dauerte der Aufruf in einem Demo-Tresor mit 208.000 Buchungen 0,7 bis 1,2 s.
-3. #3969 und #3984 brauchen eine Prüfung auf dem Mac.
+3. #4049: Nach #4152 vor dem Entfernen von Teilen mit Notizen, Tags oder Verknüpfungen nachfragen. Danach Mac, iPhone, Windows und Android.
 
 | PR | Stand | Nächster Schritt |
 |---|---|---|
-| [#3969](https://github.com/GiroCrab/GiroCrab/pull/3969) · Datenschutz auf Apple | Entwurf · [#3760](https://github.com/GiroCrab/GiroCrab/issues/3760) | `swift` ist nur wegen [#4026](https://github.com/GiroCrab/GiroCrab/issues/4026) rot, auf main behoben. Branch auf main nachziehen, danach die Schwärzung auf dem Mac ansehen. |
-| [#3967](https://github.com/GiroCrab/GiroCrab/pull/3967) · Investment-Rolle | Bereit zum Review · [#3667](https://github.com/GiroCrab/GiroCrab/issues/3667) | Merge abwarten. Der PR ergänzt nur einen Test. Migration und Vorrang der Kategorie bleiben offen. |
 | [#3982](https://github.com/GiroCrab/GiroCrab/pull/3982) · Umbuchungen | Bereit zum Review · [#3510](https://github.com/GiroCrab/GiroCrab/issues/3510) | Merge abwarten. Die automatische Zuordnung und die Migration bestehender Tresore bleiben offen. |
-| [#3984](https://github.com/GiroCrab/GiroCrab/pull/3984) · Tag-Summen | Entwurf · [#2346](https://github.com/GiroCrab/GiroCrab/issues/2346) | Swift-CI grün. Auf dem Mac reine USD-Tags, gemischte Währungen und Summen von null prüfen. Vorher- und Nachher-Screenshots ergänzen. Händler und Dashboard getrennt behandeln. |
-| [#3900](https://github.com/GiroCrab/GiroCrab/pull/3900) · macOS-Tests | Entwurf | Schwärzung und Layout ohne Bildvergleiche prüfen. |
-| [#4062](https://github.com/GiroCrab/GiroCrab/pull/4062) · Stempel beim Abgleich | Offen · [#1840](https://github.com/GiroCrab/GiroCrab/issues/1840) | CI und Review abwarten. Rund 50 weitere Schreibstellen einzeln prüfen. |
-| [#4063](https://github.com/GiroCrab/GiroCrab/pull/4063) · Hinweis bei falscher Uhr | Entwurf · [#1840](https://github.com/GiroCrab/GiroCrab/issues/1840) | Vorher- und Nachher-Screenshots auf dem Mac ergänzen. |
-| [#4068](https://github.com/GiroCrab/GiroCrab/pull/4068) · Tests der Linux-Oberfläche | Offen | CI und Review abwarten. `deny` braucht [#4076](https://github.com/GiroCrab/GiroCrab/pull/4076) oder [#4077](https://github.com/GiroCrab/GiroCrab/pull/4077). |
-| [#4093](https://github.com/GiroCrab/GiroCrab/pull/4093) · Eingabefelder unter Linux | Offen | CI und Review abwarten. Weitere Felder nach und nach umstellen. |
+| [#3984](https://github.com/GiroCrab/GiroCrab/pull/3984) · Tag-Summen | Bereit zum Review · [#2346](https://github.com/GiroCrab/GiroCrab/issues/2346) | CI grün, auf dem Mac geprüft, Screenshots ergänzt. Merge abwarten. Händler und Dashboard getrennt behandeln. |
+| [#3900](https://github.com/GiroCrab/GiroCrab/pull/3900) · macOS-Tests | Bereit zum Review | `swift` grün. Merge abwarten. |
+| [#4063](https://github.com/GiroCrab/GiroCrab/pull/4063) · Hinweis bei falscher Uhr | Bereit zum Review · [#1840](https://github.com/GiroCrab/GiroCrab/issues/1840) | CI grün, Screenshots ergänzt. Merge abwarten. Android zeigt den Hinweis nicht. |
+| [#4093](https://github.com/GiroCrab/GiroCrab/pull/4093) · Eingabefelder unter Linux | Bereit zum Review | CI grün. Merge abwarten. Weitere Felder nach und nach umstellen. |
+| [#4139](https://github.com/GiroCrab/GiroCrab/pull/4139) · Kategorie vor Stichwort | Bereit zum Review · [#3667](https://github.com/GiroCrab/GiroCrab/issues/3667) | Zwei Fragen zur automatischen Einkommen-Rolle entscheidet das Review. [#3873](https://github.com/GiroCrab/GiroCrab/pull/3873) nutzt ebenfalls Schema 83, wer später gemergt wird, nummeriert um. |
+| [#4152](https://github.com/GiroCrab/GiroCrab/pull/4152) · Aufteilen unter Linux | Bereit zum Review · [#4049](https://github.com/GiroCrab/GiroCrab/issues/4049) | CI und Review abwarten. |
 
-- [ ] [#3667](https://github.com/GiroCrab/GiroCrab/issues/3667) **Vor 1.0 geplant, unbesetzt** — Investment-Rolle für eindeutige Bestandskategorien übernehmen und Abgleich mit zwei Geräten testen. Danach Kategorie vor Kontoart, Text und Händlerart auswerten. Reihenfolge mit [#3735](https://github.com/GiroCrab/GiroCrab/issues/3735) abstimmen.
+- [ ] [#3667](https://github.com/GiroCrab/GiroCrab/issues/3667) **Investment-Rolle, vor 1.0** — Rolle für Bestandskategorien und Vorrang der Kategorie stehen in [#4139](https://github.com/GiroCrab/GiroCrab/pull/4139). Reihenfolge mit [#3735](https://github.com/GiroCrab/GiroCrab/issues/3735) abstimmen.
+- [ ] [#4049](https://github.com/GiroCrab/GiroCrab/issues/4049) **Schutz vor Datenverlust, vor 1.0** — Aufteilungen: Core und lokale Schnittstelle sind mit [#4106](https://github.com/GiroCrab/GiroCrab/pull/4106) gemergt, Linux ist [#4152](https://github.com/GiroCrab/GiroCrab/pull/4152). Offen sind die Rückfrage vor dem Entfernen, das Ersetzen über das Kategoriemenü und die übrigen Apps.
+- [ ] [#1840](https://github.com/GiroCrab/GiroCrab/issues/1840) **Stempel beim Abgleich** — Nach [#4062](https://github.com/GiroCrab/GiroCrab/pull/4062) rund 50 weitere Schreibstellen einzeln prüfen.
 - [ ] [#3510](https://github.com/GiroCrab/GiroCrab/issues/3510) **Umbuchungen** — Bestehende Tresore anhand von [#3895](https://github.com/GiroCrab/GiroCrab/pull/3895) prüfen. Reihenfolge eigener Regeln und manuell umkategorisierte Gegenbuchungen klären.
 - [ ] [#3974](https://github.com/GiroCrab/GiroCrab/issues/3974) **Abgleich mit drei Geräten** — Eine Tag-Änderung an einem Teil kann je nach Reihenfolge verloren gehen. Folge von [#3904](https://github.com/GiroCrab/GiroCrab/pull/3904), braucht einen eigenen Schema-Schritt. Offen ist, wie lange Angaben zu entfernten Teilen aufbewahrt werden. Dabei auch prüfen, dass entfernte Tags nicht zurückkehren.
 - [ ] [#2171](https://github.com/GiroCrab/GiroCrab/issues/2171) **App-Protokoll** — Alle vier Schritte gemergt. SQLite-Pfade und wartende Einträge sind im Review geklärt. Zwei spätere Hinweise bleiben offen. [Sperre bei Dateizugriff](https://github.com/GiroCrab/GiroCrab/pull/3840#discussion_r5059899446) und [fehlgeschlagene Löschung](https://github.com/GiroCrab/GiroCrab/pull/3840#discussion_r5059899448) prüfen.
@@ -73,7 +73,7 @@ Nur bei konkretem Anlass weiterführen.
 | PR | Stand | Nächster Schritt |
 |---|---|---|
 | [#3965](https://github.com/GiroCrab/GiroCrab/pull/3965) · Windows-Taganzeige | Entwurf · [#2773](https://github.com/GiroCrab/GiroCrab/issues/2773) | Abgelehnte Änderung im Inspektor prüfen. |
-| [#3968](https://github.com/GiroCrab/GiroCrab/pull/3968) · Android-Summen | Entwurf · [#3148](https://github.com/GiroCrab/GiroCrab/issues/3148) | Fehlerfall prüfen. Monatskopf und Top-Kategorien separat behandeln. |
+| [#3968](https://github.com/GiroCrab/GiroCrab/pull/3968) · Android-Summen | Entwurf · [#3148](https://github.com/GiroCrab/GiroCrab/issues/3148) | Konflikt mit main in `BookingStreamScreen.kt` auflösen, Fehlerfall prüfen. Monatskopf und Top-Kategorien sind mit [#4102](https://github.com/GiroCrab/GiroCrab/pull/4102) auf main. |
 
 - [ ] [#3148](https://github.com/GiroCrab/GiroCrab/issues/3148) **Android** — [Rückmeldung](https://github.com/GiroCrab/GiroCrab/issues/3148#issuecomment-8072124735) liegt vor. Bei fehlender Kernsumme keine Ersatzrechnung im eigenen Tresor. Monatskopf und Top-Kategorien getrennt prüfen. Dialogprüfung mit [#1431](https://github.com/GiroCrab/GiroCrab/issues/1431) abstimmen.
 - [ ] [#2773](https://github.com/GiroCrab/GiroCrab/issues/2773) **Windows** — Tag-Auswahl im Aufteilen-Dialog testen. Bei einer aufgeteilten Buchung einen Tag für die ganze Buchung ändern. Nach Ablehnung müssen Zeile und Inspektor unverändert bleiben.
@@ -96,15 +96,23 @@ Die ADR-Entwürfe [#1871](https://github.com/GiroCrab/GiroCrab/pull/1871), [#196
 - [ ] [#3735](https://github.com/GiroCrab/GiroCrab/issues/3735) — [#3730](https://github.com/GiroCrab/GiroCrab/issues/3730) und [#3731](https://github.com/GiroCrab/GiroCrab/issues/3731) nur vor dem Release Candidate mit vollständigen Umstiegstests. [#3732](https://github.com/GiroCrab/GiroCrab/issues/3732), [#3733](https://github.com/GiroCrab/GiroCrab/issues/3733) und [#3734](https://github.com/GiroCrab/GiroCrab/issues/3734) nach 1.0.
 
 - [ ] [#3740](https://github.com/GiroCrab/GiroCrab/issues/3740) — übrige Browserimporte nach AirPlus. Zuständigkeit für Teil 2 klären.
-- [ ] [#3760](https://github.com/GiroCrab/GiroCrab/issues/3760) — Linux ist mit [#3970](https://github.com/GiroCrab/GiroCrab/pull/3970) umgestellt. Dort noch die Ansichten im Privatmodus und mit Bildschirmleser prüfen. Apple folgt mit [#3969](https://github.com/GiroCrab/GiroCrab/pull/3969). Verbleibende direkte Einstufungen abbauen.
+- [ ] [#3760](https://github.com/GiroCrab/GiroCrab/issues/3760) — Linux ist mit [#3970](https://github.com/GiroCrab/GiroCrab/pull/3970) umgestellt. Dort noch die Ansichten im Privatmodus und mit Bildschirmleser prüfen. Apple ist mit [#3969](https://github.com/GiroCrab/GiroCrab/pull/3969) umgestellt. Verbleibende direkte Einstufungen abbauen.
 - [ ] [#1875](https://github.com/GiroCrab/GiroCrab/issues/1875) — CI-Abdeckung und ADR-Index prüfen, Zuständigkeit für Schritte 2 und 3 klären.
 - [ ] [#3151](https://github.com/GiroCrab/GiroCrab/issues/3151) — Kategorievorschläge für Splitbuchungen. Nach [#3983](https://github.com/GiroCrab/GiroCrab/pull/3983) die Vorschläge in den Dialogen anbinden.
 - [ ] [#2646](https://github.com/GiroCrab/GiroCrab/issues/2646) — Release-Werkzeuge und reproduzierbare Builds mit [#2867](https://github.com/GiroCrab/GiroCrab/issues/2867) abgleichen.
 
 ## Erledigt
 
+### 28.12.2026
+
+- [x] [#3969](https://github.com/GiroCrab/GiroCrab/pull/3969) — Datenschutzstufe für Kategorie-, Gruppen- und Wertpapiernamen auf Apple aus dem Core.
+- [x] [#3967](https://github.com/GiroCrab/GiroCrab/pull/3967) — Test für die automatische Investment-Rolle auf zwei Geräten.
+
 ### 27.12.2026
 
+- [x] [#4062](https://github.com/GiroCrab/GiroCrab/pull/4062) — Änderungen gehen beim Abgleich nicht mehr verloren, wenn die Uhr eines anderen Geräts vorgeht.
+- [x] [#4106](https://github.com/GiroCrab/GiroCrab/pull/4106) — Programme an der lokalen Schnittstelle überschreiben keine inzwischen geänderte Aufteilung mehr.
+- [x] [#4068](https://github.com/GiroCrab/GiroCrab/pull/4068) — Neue Tests der Linux-Oberfläche laufen automatisch in der CI.
 - [x] [#3970](https://github.com/GiroCrab/GiroCrab/pull/3970) — Datenschutzstufe für Kategorie-, Gruppen- und Wertpapiernamen unter Linux aus dem Core.
 - [x] [#4025](https://github.com/GiroCrab/GiroCrab/pull/4025) — Vier Tests der Linux-App laufen jetzt in der CI.
 - [x] [#4026](https://github.com/GiroCrab/GiroCrab/issues/4026) — Fehler in der macOS-Buchungsliste gemeldet, der `swift` auf main rot machte. Behoben von fzwo in [#4034](https://github.com/GiroCrab/GiroCrab/pull/4034), Review dazu geschrieben.
