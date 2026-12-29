@@ -91,7 +91,6 @@ ADR 0005 ([#1871](https://github.com/GiroCrab/GiroCrab/pull/1871)) und ADR 0006 
 | Ein ADR entschieden ist | Abgleich [#1871](https://github.com/GiroCrab/GiroCrab/pull/1871) → [#1870](https://github.com/GiroCrab/GiroCrab/issues/1870) und [#1840](https://github.com/GiroCrab/GiroCrab/issues/1840), Beträge [#1966](https://github.com/GiroCrab/GiroCrab/pull/1966) → [#1965](https://github.com/GiroCrab/GiroCrab/issues/1965), Bestätigung [#3702](https://github.com/GiroCrab/GiroCrab/pull/3702) → [#2648](https://github.com/GiroCrab/GiroCrab/issues/2648) und [#3756](https://github.com/GiroCrab/GiroCrab/issues/3756) aktualisieren. |
 | Die Entwürfe [#3302](https://github.com/GiroCrab/GiroCrab/pull/3302) und [#3303](https://github.com/GiroCrab/GiroCrab/pull/3303) entschieden sind | Konsequenzen für Auswertungen und Darlehen in [#931](https://github.com/GiroCrab/GiroCrab/issues/931) festhalten. |
 | Maintainer [#4244](https://github.com/GiroCrab/GiroCrab/pull/4244) freigeben | Beim ersten echten Lauf ergänzt `dependabot-cargo.yml` die Dateien richtig. Die von ihm gestartete CI zählt aber nicht für den PR, die Prüfungen warten auf „Approve and run“. Seit [#4281](https://github.com/GiroCrab/GiroCrab/pull/4281) startet der Workflow keine eigene CI mehr. |
-| [#4174](https://github.com/GiroCrab/GiroCrab/pull/4174) von jacboy gemergt ist | Der Vorschlag aus [#3954](https://github.com/GiroCrab/GiroCrab/pull/3954) zu „Bank-Fähigkeiten kopieren“ ist damit umgesetzt. |
 
 ## Weitere Schritte
 
@@ -110,6 +109,7 @@ ADR 0005 ([#1871](https://github.com/GiroCrab/GiroCrab/pull/1871)) und ADR 0006 
 
 ### 29.12.2026
 
+- [x] [#4174](https://github.com/GiroCrab/GiroCrab/pull/4174) von jacboy gemergt — Bank-Tester können den Fähigkeiten-Bericht ihrer Bank mitschicken, wie in [#3954](https://github.com/GiroCrab/GiroCrab/pull/3954) vorgeschlagen.
 - [x] [#4281](https://github.com/GiroCrab/GiroCrab/pull/4281) — Dependabot-PRs für Cargo laufen nur noch einmal durch die CI.
 - [x] [#4093](https://github.com/GiroCrab/GiroCrab/pull/4093) — Mehrzeilige Eingabefelder unter Linux haben einen Rahmen und passen sich der Schriftgröße an.
 - [x] [#4171](https://github.com/GiroCrab/GiroCrab/pull/4171) — Auch Regeln, Kategorien, Mandate und Sachwerte überstehen den Abgleich, wenn die Uhr eines anderen Geräts vorgeht.
