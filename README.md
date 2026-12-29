@@ -8,14 +8,13 @@ Stand 29.12.2026 · Öffentlich · Separater Branch `worklog`
 
 Schwerpunkt sind Core, Linux-App, lokale Schnittstelle, CI und Doku. macOS kommt gelegentlich dazu. Android und Windows stehen unter [Nachrangig](#nachrangig-android-und-windows).
 
-1. #3965, #3982, #3984, #4063, #4139, #4152, #4204, #4272, #4323 und #4332 sind bereit zum Review und warten auf Maintainer.
+1. #3965, #3984, #4063, #4139, #4152, #4204, #4272, #4323 und #4332 sind bereit zum Review und warten auf Maintainer.
 2. #3966 und #3983 sind gemergt. Jetzt den Aufteilen-Dialog für Windows und Apple auf main nachziehen und beides anbinden: Das Speichern der Tags nutzt noch kein Dialog. Apple setzt auf den PR von jacboy zur Rückfrage beim Entfernen einzelner Teile auf. Die Kategorievorschläge außerhalb des Hauptthreads laden: Ohne Kategorie an der Buchung dauerte der Aufruf in einem Demo-Tresor mit 208.000 Buchungen 0,7 bis 1,2 s.
 3. #4049: Nach #4152 fragt Linux nach, bevor einzelne Teile mit Notizen, Tags oder Verknüpfungen entfernt werden. Apple übernimmt jacboy.
 4. Nach dem Merge von #4272 die Kategorie einer Buchung nur noch an einer Stelle schreiben (siehe Schreibwege im Core).
 
 | PR | Stand | Nächster Schritt |
 |---|---|---|
-| [#3982](https://github.com/GiroCrab/GiroCrab/pull/3982) · Umbuchungen | Bereit zum Review · [#3510](https://github.com/GiroCrab/GiroCrab/issues/3510) | Merge abwarten. Die automatische Zuordnung und die Migration bestehender Tresore bleiben offen. |
 | [#3984](https://github.com/GiroCrab/GiroCrab/pull/3984) · Tag-Summen | Bereit zum Review · [#2346](https://github.com/GiroCrab/GiroCrab/issues/2346) | CI grün, auf dem Mac geprüft, Screenshots ergänzt. Merge abwarten. Händler und Dashboard getrennt behandeln. |
 | [#4063](https://github.com/GiroCrab/GiroCrab/pull/4063) · Hinweis bei falscher Uhr | Bereit zum Review · [#1840](https://github.com/GiroCrab/GiroCrab/issues/1840) | CI grün, Screenshots ergänzt. Merge abwarten. Android zeigt den Hinweis nicht. |
 | [#4139](https://github.com/GiroCrab/GiroCrab/pull/4139) · Kategorie vor Stichwort | Bereit zum Review · [#3667](https://github.com/GiroCrab/GiroCrab/issues/3667) | Zwei Fragen zur automatischen Einkommen-Rolle entscheidet das Review. Reihenfolge der Schema-Schritte: [#3974](https://github.com/GiroCrab/GiroCrab/issues/3974). |
@@ -29,7 +28,7 @@ Schwerpunkt sind Core, Linux-App, lokale Schnittstelle, CI und Doku. macOS kommt
 - [ ] [#4049](https://github.com/GiroCrab/GiroCrab/issues/4049) **Schutz vor Datenverlust, vor 1.0** — Aufteilungen: Core und lokale Schnittstelle sind mit [#4106](https://github.com/GiroCrab/GiroCrab/pull/4106) gemergt, Linux ist [#4152](https://github.com/GiroCrab/GiroCrab/pull/4152). Für Apple ist [#4226](https://github.com/GiroCrab/GiroCrab/pull/4226) von jacboy gemergt, das Ersetzen durch eine Kategorie ist [#4227](https://github.com/GiroCrab/GiroCrab/pull/4227). Offen sind die Rückfrage vor dem Entfernen einzelner Teile, unter Linux nach #4152, sowie Windows und Android.
 - [ ] [#1840](https://github.com/GiroCrab/GiroCrab/issues/1840) **Stempel beim Abgleich** — [#4062](https://github.com/GiroCrab/GiroCrab/pull/4062) und [#4171](https://github.com/GiroCrab/GiroCrab/pull/4171) sind gemergt, ein Lint meldet neue Abweichungen. Offen ist der Hinweis bei falscher Uhr ([#4063](https://github.com/GiroCrab/GiroCrab/pull/4063)).
 - [ ] **Schreibwege im Core** — [#4272](https://github.com/GiroCrab/GiroCrab/pull/4272) behebt Fehler beim Zusammenführen von Buchungen. Danach schreibt nur noch eine Stelle im Core die Kategorie, abgesichert durch einen Lint. Der Umbau liegt lokal bereit und hat einen Konflikt mit [#4203](https://github.com/GiroCrab/GiroCrab/pull/4203). Notiz und Häkchen folgen nach demselben Muster, danach eine gemeinsame Übergabe der Eingaben, wenn eine Buchung eine andere ersetzt. Vorab: [#4323](https://github.com/GiroCrab/GiroCrab/pull/4323) und [#4332](https://github.com/GiroCrab/GiroCrab/pull/4332). Der Umbau des Abgleichs wartet auf #4203.
-- [ ] [#3510](https://github.com/GiroCrab/GiroCrab/issues/3510) **Umbuchungen** — Bestehende Tresore anhand von [#3895](https://github.com/GiroCrab/GiroCrab/pull/3895) prüfen. Reihenfolge eigener Regeln und manuell umkategorisierte Gegenbuchungen klären.
+- [ ] [#3510](https://github.com/GiroCrab/GiroCrab/issues/3510) **Umbuchungen** — Die automatische Zuordnung und die Migration bestehender Tresore sind offen. Bestehende Tresore anhand von [#3895](https://github.com/GiroCrab/GiroCrab/pull/3895) prüfen. Reihenfolge eigener Regeln und manuell umkategorisierte Gegenbuchungen klären.
 - [ ] [#3974](https://github.com/GiroCrab/GiroCrab/issues/3974) **Abgleich mit drei Geräten** — jacboy löst das mit [#4202](https://github.com/GiroCrab/GiroCrab/pull/4202) und [#4203](https://github.com/GiroCrab/GiroCrab/pull/4203), beide im Entwurf. Dort steht auch die Reihenfolge der Schema-Schritte: 83 für #4202 und #4203, 84 für #4224, 85 für #4204, 86 für #4139, 87 für #3873. Wer noch nicht so weit ist, lässt den nächsten vor.
 - [ ] [#2171](https://github.com/GiroCrab/GiroCrab/issues/2171) **App-Protokoll** — Alle vier Schritte gemergt. SQLite-Pfade und wartende Einträge sind im Review geklärt. Zwei spätere Hinweise bleiben offen. [Sperre bei Dateizugriff](https://github.com/GiroCrab/GiroCrab/pull/3840#discussion_r5059899446) und [fehlgeschlagene Löschung](https://github.com/GiroCrab/GiroCrab/pull/3840#discussion_r5059899448) prüfen.
 
@@ -110,6 +109,7 @@ ADR 0005 ([#1871](https://github.com/GiroCrab/GiroCrab/pull/1871)) und ADR 0006 
 
 ### 29.12.2026
 
+- [x] [#3982](https://github.com/GiroCrab/GiroCrab/pull/3982) — Test zu Umbuchungen verlangt nicht mehr, dass Einkauf und Erstattung zuerst als Umbuchung zählen.
 - [x] [#4174](https://github.com/GiroCrab/GiroCrab/pull/4174) von jacboy gemergt — Bank-Tester können den Fähigkeiten-Bericht ihrer Bank mitschicken, wie in [#3954](https://github.com/GiroCrab/GiroCrab/pull/3954) vorgeschlagen.
 - [x] [#4281](https://github.com/GiroCrab/GiroCrab/pull/4281) — Dependabot-PRs für Cargo laufen nur noch einmal durch die CI.
 - [x] [#4093](https://github.com/GiroCrab/GiroCrab/pull/4093) — Mehrzeilige Eingabefelder unter Linux haben einen Rahmen und passen sich der Schriftgröße an.
