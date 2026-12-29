@@ -8,7 +8,7 @@ Stand 29.12.2026 · Öffentlich · Separater Branch `worklog`
 
 Schwerpunkt sind Core, Linux-App, lokale Schnittstelle, CI und Doku. macOS kommt gelegentlich dazu. Android und Windows stehen unter [Nachrangig](#nachrangig-android-und-windows).
 
-1. #3965, #3982, #3984, #4063, #4093, #4139, #4152, #4204, #4272 und #4281 sind bereit zum Review und warten auf Maintainer.
+1. #3965, #3982, #3984, #4063, #4139, #4152, #4204, #4272 und #4281 sind bereit zum Review und warten auf Maintainer.
 2. #3966 und #3983 sind gemergt. Jetzt den Aufteilen-Dialog für Windows und Apple auf main nachziehen und beides anbinden: Das Speichern der Tags nutzt noch kein Dialog. Apple setzt auf den PR von jacboy zur Rückfrage beim Entfernen einzelner Teile auf. Die Kategorievorschläge außerhalb des Hauptthreads laden: Ohne Kategorie an der Buchung dauerte der Aufruf in einem Demo-Tresor mit 208.000 Buchungen 0,7 bis 1,2 s.
 3. #4049: Nach #4152 fragt Linux nach, bevor einzelne Teile mit Notizen, Tags oder Verknüpfungen entfernt werden. Apple übernimmt jacboy.
 4. Nach dem Merge von #4272 die Kategorie einer Buchung nur noch an einer Stelle schreiben (siehe Schreibwege im Core).
@@ -18,7 +18,6 @@ Schwerpunkt sind Core, Linux-App, lokale Schnittstelle, CI und Doku. macOS kommt
 | [#3982](https://github.com/GiroCrab/GiroCrab/pull/3982) · Umbuchungen | Bereit zum Review · [#3510](https://github.com/GiroCrab/GiroCrab/issues/3510) | Merge abwarten. Die automatische Zuordnung und die Migration bestehender Tresore bleiben offen. |
 | [#3984](https://github.com/GiroCrab/GiroCrab/pull/3984) · Tag-Summen | Bereit zum Review · [#2346](https://github.com/GiroCrab/GiroCrab/issues/2346) | CI grün, auf dem Mac geprüft, Screenshots ergänzt. Merge abwarten. Händler und Dashboard getrennt behandeln. |
 | [#4063](https://github.com/GiroCrab/GiroCrab/pull/4063) · Hinweis bei falscher Uhr | Bereit zum Review · [#1840](https://github.com/GiroCrab/GiroCrab/issues/1840) | CI grün, Screenshots ergänzt. Merge abwarten. Android zeigt den Hinweis nicht. |
-| [#4093](https://github.com/GiroCrab/GiroCrab/pull/4093) · Eingabefelder unter Linux | Bereit zum Review | CI grün. Merge abwarten. Weitere Felder nach und nach umstellen. |
 | [#4139](https://github.com/GiroCrab/GiroCrab/pull/4139) · Kategorie vor Stichwort | Bereit zum Review · [#3667](https://github.com/GiroCrab/GiroCrab/issues/3667) | Zwei Fragen zur automatischen Einkommen-Rolle entscheidet das Review. Reihenfolge der Schema-Schritte: [#3974](https://github.com/GiroCrab/GiroCrab/issues/3974). |
 | [#4152](https://github.com/GiroCrab/GiroCrab/pull/4152) · Aufteilen unter Linux | Bereit zum Review · [#4049](https://github.com/GiroCrab/GiroCrab/issues/4049) | CI grün. Merge abwarten. |
 | [#4204](https://github.com/GiroCrab/GiroCrab/pull/4204) · Eingezogenes Mandat bleibt gesperrt | Bereit zum Review | CI grün. Merge abwarten. Die Nummer des Schema-Schritts kurz vor dem Merge anpassen ([#3974](https://github.com/GiroCrab/GiroCrab/issues/3974)). |
@@ -96,6 +95,7 @@ ADR 0005 ([#1871](https://github.com/GiroCrab/GiroCrab/pull/1871)) und ADR 0006 
 
 ## Weitere Schritte
 
+- [ ] Linux — Weitere Eingabefelder nach dem Muster von [#4093](https://github.com/GiroCrab/GiroCrab/pull/4093) nach und nach umstellen.
 - [ ] [#2346](https://github.com/GiroCrab/GiroCrab/issues/2346) — Weitere Währungen im Tagfilter auf Apple prüfen. Übrige Plattformen abgleichen.
 - [ ] [#3735](https://github.com/GiroCrab/GiroCrab/issues/3735) — [#3730](https://github.com/GiroCrab/GiroCrab/issues/3730) und [#3731](https://github.com/GiroCrab/GiroCrab/issues/3731) nur vor dem Release Candidate mit vollständigen Umstiegstests. [#3732](https://github.com/GiroCrab/GiroCrab/issues/3732), [#3733](https://github.com/GiroCrab/GiroCrab/issues/3733) und [#3734](https://github.com/GiroCrab/GiroCrab/issues/3734) nach 1.0.
 
@@ -110,6 +110,7 @@ ADR 0005 ([#1871](https://github.com/GiroCrab/GiroCrab/pull/1871)) und ADR 0006 
 
 ### 29.12.2026
 
+- [x] [#4093](https://github.com/GiroCrab/GiroCrab/pull/4093) — Mehrzeilige Eingabefelder unter Linux haben einen Rahmen und passen sich der Schriftgröße an.
 - [x] [#4171](https://github.com/GiroCrab/GiroCrab/pull/4171) — Auch Regeln, Kategorien, Mandate und Sachwerte überstehen den Abgleich, wenn die Uhr eines anderen Geräts vorgeht.
 - [x] [#3968](https://github.com/GiroCrab/GiroCrab/pull/3968) geschlossen, ersetzt durch [#4274](https://github.com/GiroCrab/GiroCrab/pull/4274) von tilllt.
 
