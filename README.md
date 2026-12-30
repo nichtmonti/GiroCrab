@@ -91,7 +91,7 @@ ADR 0005 ([#1871](https://github.com/GiroCrab/GiroCrab/pull/1871)) und ADR 0006 
 | Rückmeldung zu [#931](https://github.com/GiroCrab/GiroCrab/issues/931) vorliegt | Offene Zuordnungsfragen mit [#3735](https://github.com/GiroCrab/GiroCrab/issues/3735) abgleichen. |
 | Ein ADR entschieden ist | Abgleich [#1871](https://github.com/GiroCrab/GiroCrab/pull/1871) → [#1870](https://github.com/GiroCrab/GiroCrab/issues/1870) und [#1840](https://github.com/GiroCrab/GiroCrab/issues/1840), Beträge [#1966](https://github.com/GiroCrab/GiroCrab/pull/1966) → [#1965](https://github.com/GiroCrab/GiroCrab/issues/1965), Bestätigung [#3702](https://github.com/GiroCrab/GiroCrab/pull/3702) → [#2648](https://github.com/GiroCrab/GiroCrab/issues/2648) und [#3756](https://github.com/GiroCrab/GiroCrab/issues/3756) aktualisieren. |
 | Die Entwürfe [#3302](https://github.com/GiroCrab/GiroCrab/pull/3302) und [#3303](https://github.com/GiroCrab/GiroCrab/pull/3303) entschieden sind | Konsequenzen für Auswertungen und Darlehen in [#931](https://github.com/GiroCrab/GiroCrab/issues/931) festhalten. |
-| Maintainer [#4360](https://github.com/GiroCrab/GiroCrab/pull/4360) und [#4361](https://github.com/GiroCrab/GiroCrab/pull/4361) freigeben | Die beiden ersetzen #4146 und #4244. `dependabot-cargo.yml` hat die Dateien ergänzt, die Prüfungen warten auf „Approve and run“. |
+| Maintainer [#4424](https://github.com/GiroCrab/GiroCrab/pull/4424) und [#4361](https://github.com/GiroCrab/GiroCrab/pull/4361) freigeben | Die beiden ersetzen #4146 und #4244. `dependabot-cargo.yml` hat die Dateien ergänzt, die Prüfungen warten auf „Approve and run“. |
 
 ## Weitere Schritte
 
