@@ -21,8 +21,8 @@ Schwerpunkt sind Core, Linux-App, lokale Schnittstelle, CI und Doku. macOS kommt
 | [#4152](https://github.com/GiroCrab/GiroCrab/pull/4152) · Aufteilen unter Linux | Bereit zum Review · [#4049](https://github.com/GiroCrab/GiroCrab/issues/4049) | CI grün. Merge abwarten. |
 | [#4204](https://github.com/GiroCrab/GiroCrab/pull/4204) · Eingezogenes Mandat bleibt gesperrt | Bereit zum Review | Hat jetzt Schema-Schritt 84. CI grün. Merge abwarten. Kommt ein anderer Schritt zuerst, die Nummer anpassen ([#3974](https://github.com/GiroCrab/GiroCrab/issues/3974)). |
 | [#4340](https://github.com/GiroCrab/GiroCrab/pull/4340) · Konto verschwindet bei doppeltem Zugang nicht mehr | Bereit zum Review | CI grün, von jacboy gelesen, nichts dagegen. CodeRabbit-Review des aktuellen Stands abwarten. |
-| [#4395](https://github.com/GiroCrab/GiroCrab/pull/4395) · Demo-Läufe unter Linux lassen den echten Tresor in Ruhe | Bereit zum Review · [#4371](https://github.com/GiroCrab/GiroCrab/issues/4371) | CI und Review abwarten. |
-| [#4417](https://github.com/GiroCrab/GiroCrab/pull/4417) · Gelöschte Kategorie lässt sich nicht mehr vergeben | Bereit zum Review | CI und Review abwarten. |
+| [#4395](https://github.com/GiroCrab/GiroCrab/pull/4395) · Demo-Läufe unter Linux lassen den echten Tresor in Ruhe | Bereit zum Review · [#4371](https://github.com/GiroCrab/GiroCrab/issues/4371) | CI grün, CodeRabbit ohne offene Hinweise. Merge abwarten. |
+| [#4417](https://github.com/GiroCrab/GiroCrab/pull/4417) · Gelöschte Kategorie lässt sich nicht mehr vergeben | Bereit zum Review | CI grün, CodeRabbit ohne offene Hinweise. Merge abwarten. |
 | [#4418](https://github.com/GiroCrab/GiroCrab/pull/4418) · Core-Tests prüfen nach jedem Schreibzugriff 18 Regeln für den Tresor | Bereit zum Review | CI und Review abwarten. |
 
 - [ ] [#3667](https://github.com/GiroCrab/GiroCrab/issues/3667) **Investment-Rolle, vor 1.0** — Rolle für Bestandskategorien und Vorrang der Kategorie stehen in [#4139](https://github.com/GiroCrab/GiroCrab/pull/4139). Reihenfolge mit [#3735](https://github.com/GiroCrab/GiroCrab/issues/3735) abstimmen.
