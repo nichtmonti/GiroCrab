@@ -19,14 +19,14 @@ Schwerpunkt sind Core, Linux-App, lokale Schnittstelle, CI und Doku. macOS kommt
 | [#4063](https://github.com/GiroCrab/GiroCrab/pull/4063) · Hinweis bei falscher Uhr | Bereit zum Review · [#1840](https://github.com/GiroCrab/GiroCrab/issues/1840) | CI grün, Screenshots ergänzt. Merge abwarten. Android zeigt den Hinweis nicht. |
 | [#4139](https://github.com/GiroCrab/GiroCrab/pull/4139) · Kategorie vor Stichwort | Bereit zum Review · [#3667](https://github.com/GiroCrab/GiroCrab/issues/3667) | Zwei Fragen zur automatischen Einkommen-Rolle entscheidet das Review. Reihenfolge der Schema-Schritte: [#3974](https://github.com/GiroCrab/GiroCrab/issues/3974). |
 | [#4152](https://github.com/GiroCrab/GiroCrab/pull/4152) · Aufteilen unter Linux | Bereit zum Review · [#4049](https://github.com/GiroCrab/GiroCrab/issues/4049) | CI grün. Merge abwarten. |
-| [#4204](https://github.com/GiroCrab/GiroCrab/pull/4204) · Eingezogenes Mandat bleibt gesperrt | Bereit zum Review | Hat jetzt Schema-Schritt 84. CI und Merge abwarten. Kommt ein anderer Schritt zuerst, die Nummer anpassen ([#3974](https://github.com/GiroCrab/GiroCrab/issues/3974)). |
+| [#4204](https://github.com/GiroCrab/GiroCrab/pull/4204) · Eingezogenes Mandat bleibt gesperrt | Bereit zum Review | Hat jetzt Schema-Schritt 84. CI grün. Merge abwarten. Kommt ein anderer Schritt zuerst, die Nummer anpassen ([#3974](https://github.com/GiroCrab/GiroCrab/issues/3974)). |
 | [#4272](https://github.com/GiroCrab/GiroCrab/pull/4272) · Kategorie, Notiz und Häkchen beim Zusammenführen | Bereit zum Review | CI grün, Hinweise aus dem Review umgesetzt. Merge abwarten. |
-| [#4340](https://github.com/GiroCrab/GiroCrab/pull/4340) · Konto verschwindet bei doppeltem Zugang nicht mehr | Bereit zum Review | CI und Review abwarten. |
-| [#4342](https://github.com/GiroCrab/GiroCrab/pull/4342) · Korrigierte Zinsgutschrift | Bereit zum Review | CI und Review abwarten. |
+| [#4340](https://github.com/GiroCrab/GiroCrab/pull/4340) · Konto verschwindet bei doppeltem Zugang nicht mehr | Bereit zum Review | CI grün, Hinweise aus dem Review umgesetzt. Merge abwarten. |
+| [#4342](https://github.com/GiroCrab/GiroCrab/pull/4342) · Korrigierte Zinsgutschrift | Bereit zum Review | CI grün. Merge abwarten. |
 | [#4346](https://github.com/GiroCrab/GiroCrab/pull/4346) · Zweite gleich hohe Überweisung bleibt sichtbar | Bereit zum Review | CI und Review abwarten. |
-| [#4349](https://github.com/GiroCrab/GiroCrab/pull/4349) · Unverändert gespeicherte Eingaben überschreiben nichts | Bereit zum Review | CI und Review abwarten. |
-| [#4350](https://github.com/GiroCrab/GiroCrab/pull/4350) · Häkchen einer Vormerkung bleibt | Bereit zum Review | CI und Review abwarten. |
-| [#4357](https://github.com/GiroCrab/GiroCrab/pull/4357) · Restschuld nach dem Löschen einer Rate | Bereit zum Review | CI und Review abwarten. |
+| [#4349](https://github.com/GiroCrab/GiroCrab/pull/4349) · Unverändert gespeicherte Eingaben überschreiben nichts | Bereit zum Review | CI grün. Merge abwarten. |
+| [#4350](https://github.com/GiroCrab/GiroCrab/pull/4350) · Häkchen einer Vormerkung bleibt | Bereit zum Review | CI grün. Merge abwarten. |
+| [#4357](https://github.com/GiroCrab/GiroCrab/pull/4357) · Restschuld nach dem Löschen einer Rate | Bereit zum Review | CI grün. Merge abwarten. |
 
 - [ ] [#3667](https://github.com/GiroCrab/GiroCrab/issues/3667) **Investment-Rolle, vor 1.0** — Rolle für Bestandskategorien und Vorrang der Kategorie stehen in [#4139](https://github.com/GiroCrab/GiroCrab/pull/4139). Reihenfolge mit [#3735](https://github.com/GiroCrab/GiroCrab/issues/3735) abstimmen.
 - [ ] [#4049](https://github.com/GiroCrab/GiroCrab/issues/4049) **Schutz vor Datenverlust, vor 1.0** — Aufteilungen: Core und lokale Schnittstelle sind mit [#4106](https://github.com/GiroCrab/GiroCrab/pull/4106) gemergt, Linux ist [#4152](https://github.com/GiroCrab/GiroCrab/pull/4152). Für Apple ist [#4226](https://github.com/GiroCrab/GiroCrab/pull/4226) von jacboy gemergt, das Ersetzen durch eine Kategorie ist [#4227](https://github.com/GiroCrab/GiroCrab/pull/4227). Offen sind die Rückfrage vor dem Entfernen einzelner Teile, unter Linux nach #4152, sowie Windows und Android.
@@ -94,7 +94,7 @@ ADR 0005 ([#1871](https://github.com/GiroCrab/GiroCrab/pull/1871)) und ADR 0006 
 | Rückmeldung zu [#931](https://github.com/GiroCrab/GiroCrab/issues/931) vorliegt | Offene Zuordnungsfragen mit [#3735](https://github.com/GiroCrab/GiroCrab/issues/3735) abgleichen. |
 | Ein ADR entschieden ist | Abgleich [#1871](https://github.com/GiroCrab/GiroCrab/pull/1871) → [#1870](https://github.com/GiroCrab/GiroCrab/issues/1870) und [#1840](https://github.com/GiroCrab/GiroCrab/issues/1840), Beträge [#1966](https://github.com/GiroCrab/GiroCrab/pull/1966) → [#1965](https://github.com/GiroCrab/GiroCrab/issues/1965), Bestätigung [#3702](https://github.com/GiroCrab/GiroCrab/pull/3702) → [#2648](https://github.com/GiroCrab/GiroCrab/issues/2648) und [#3756](https://github.com/GiroCrab/GiroCrab/issues/3756) aktualisieren. |
 | Die Entwürfe [#3302](https://github.com/GiroCrab/GiroCrab/pull/3302) und [#3303](https://github.com/GiroCrab/GiroCrab/pull/3303) entschieden sind | Konsequenzen für Auswertungen und Darlehen in [#931](https://github.com/GiroCrab/GiroCrab/issues/931) festhalten. |
-| Maintainer [#4244](https://github.com/GiroCrab/GiroCrab/pull/4244) freigeben | Beim ersten echten Lauf ergänzt `dependabot-cargo.yml` die Dateien richtig. Die von ihm gestartete CI zählt aber nicht für den PR, die Prüfungen warten auf „Approve and run“. Seit [#4281](https://github.com/GiroCrab/GiroCrab/pull/4281) startet der Workflow keine eigene CI mehr. |
+| Maintainer [#4360](https://github.com/GiroCrab/GiroCrab/pull/4360) und [#4361](https://github.com/GiroCrab/GiroCrab/pull/4361) freigeben | Die beiden ersetzen #4146 und #4244. `dependabot-cargo.yml` hat die Dateien ergänzt, die Prüfungen warten auf „Approve and run“. |
 
 ## Weitere Schritte
 
