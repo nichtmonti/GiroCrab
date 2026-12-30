@@ -8,7 +8,7 @@ Stand 30.12.2026 · Öffentlich · Separater Branch `worklog`
 
 Schwerpunkt sind Core, Linux-App, lokale Schnittstelle, CI und Doku. macOS kommt gelegentlich dazu. Android und Windows stehen unter [Nachrangig](#nachrangig-android-und-windows).
 
-1. #3965, #3984, #4063, #4139, #4152, #4204, #4340 und #4387 sind bereit zum Review und warten auf Maintainer.
+1. #3965, #3984, #4063, #4139, #4152, #4204, #4340, #4387, #4395, #4417 und #4418 sind bereit zum Review und warten auf Maintainer.
 2. #3966 und #3983 sind gemergt. Jetzt den Aufteilen-Dialog für Windows und Apple auf main nachziehen und beides anbinden: Das Speichern der Tags nutzt noch kein Dialog. Apple setzt auf den PR von jacboy zur Rückfrage beim Entfernen einzelner Teile auf. Die Kategorievorschläge außerhalb des Hauptthreads laden: Ohne Kategorie an der Buchung dauerte der Aufruf in einem Demo-Tresor mit 208.000 Buchungen 0,7 bis 1,2 s.
 3. #4049: Nach #4152 fragt Linux nach, bevor einzelne Teile mit Notizen, Tags oder Verknüpfungen entfernt werden. Apple übernimmt jacboy.
 4. #4272 ist gemergt. Der nächste Schritt unter Schreibwege im Core ist fertig, der PR dazu ist vorerst zurückgestellt.
@@ -23,6 +23,8 @@ Schwerpunkt sind Core, Linux-App, lokale Schnittstelle, CI und Doku. macOS kommt
 | [#4340](https://github.com/GiroCrab/GiroCrab/pull/4340) · Konto verschwindet bei doppeltem Zugang nicht mehr | Bereit zum Review | CI grün, Hinweise aus dem Review umgesetzt. Merge abwarten. |
 | [#4387](https://github.com/GiroCrab/GiroCrab/pull/4387) · Gebuchte Kartenvormerkung überschreibt nichts Neueres | Bereit zum Review | CI grün, keine Hinweise aus dem automatischen Review. Merge abwarten. |
 | [#4395](https://github.com/GiroCrab/GiroCrab/pull/4395) · Demo-Läufe unter Linux lassen den echten Tresor in Ruhe | Bereit zum Review · [#4371](https://github.com/GiroCrab/GiroCrab/issues/4371) | CI und Review abwarten. |
+| [#4417](https://github.com/GiroCrab/GiroCrab/pull/4417) · Gelöschte Kategorie lässt sich nicht mehr vergeben | Bereit zum Review | CI und Review abwarten. |
+| [#4418](https://github.com/GiroCrab/GiroCrab/pull/4418) · Core-Tests prüfen nach jedem Schreibzugriff 18 Regeln für den Tresor | Bereit zum Review | CI und Review abwarten. |
 
 - [ ] [#3667](https://github.com/GiroCrab/GiroCrab/issues/3667) **Investment-Rolle, vor 1.0** — Rolle für Bestandskategorien und Vorrang der Kategorie stehen in [#4139](https://github.com/GiroCrab/GiroCrab/pull/4139). Reihenfolge mit [#3735](https://github.com/GiroCrab/GiroCrab/issues/3735) abstimmen.
 - [ ] [#4049](https://github.com/GiroCrab/GiroCrab/issues/4049) **Schutz vor Datenverlust, vor 1.0** — Aufteilungen: Core und lokale Schnittstelle sind mit [#4106](https://github.com/GiroCrab/GiroCrab/pull/4106) gemergt, Linux ist [#4152](https://github.com/GiroCrab/GiroCrab/pull/4152). Für Apple ist [#4226](https://github.com/GiroCrab/GiroCrab/pull/4226) von jacboy gemergt, das Ersetzen durch eine Kategorie ist [#4227](https://github.com/GiroCrab/GiroCrab/pull/4227). Offen sind die Rückfrage vor dem Entfernen einzelner Teile, unter Linux nach #4152, sowie Windows und Android.
