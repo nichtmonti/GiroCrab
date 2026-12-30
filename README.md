@@ -8,24 +8,21 @@ Stand 30.12.2026 · Öffentlich · Separater Branch `worklog`
 
 Schwerpunkt sind Core, Linux-App, lokale Schnittstelle, CI und Doku. macOS kommt gelegentlich dazu. Android und Windows stehen unter [Nachrangig](#nachrangig-android-und-windows).
 
-1. #3965, #3984, #4063, #4139, #4152, #4204, #4340 und #4418 sind bereit zum Review und warten auf Maintainer.
+1. #4139, #4152, #4204 und #4340 sind bereit zum Review und warten auf Maintainer. #4204 ist in der Merge-Warteschlange.
 2. #3966 und #3983 sind gemergt. Jetzt den Aufteilen-Dialog für Windows und Apple auf main nachziehen und beides anbinden: Das Speichern der Tags nutzt noch kein Dialog. Apple setzt auf den PR von jacboy zur Rückfrage beim Entfernen einzelner Teile auf. Die Kategorievorschläge außerhalb des Hauptthreads laden: Ohne Kategorie an der Buchung dauerte der Aufruf in einem Demo-Tresor mit 208.000 Buchungen 0,7 bis 1,2 s.
 3. #4049: Nach #4152 fragt Linux nach, bevor einzelne Teile mit Notizen, Tags oder Verknüpfungen entfernt werden. Apple übernimmt jacboy.
 4. #4272 ist gemergt. Der nächste Schritt unter Schreibwege im Core ist fertig, der PR dazu ist vorerst zurückgestellt.
 
 | PR | Stand | Nächster Schritt |
 |---|---|---|
-| [#3984](https://github.com/GiroCrab/GiroCrab/pull/3984) · Tag-Summen | Bereit zum Review · [#2346](https://github.com/GiroCrab/GiroCrab/issues/2346) | CI grün, auf dem Mac geprüft, Screenshots ergänzt. Merge abwarten. Händler und Dashboard getrennt behandeln. |
-| [#4063](https://github.com/GiroCrab/GiroCrab/pull/4063) · Hinweis bei falscher Uhr | Bereit zum Review · [#1840](https://github.com/GiroCrab/GiroCrab/issues/1840) | CI grün, Screenshots ergänzt. Merge abwarten. Android zeigt den Hinweis nicht. |
 | [#4139](https://github.com/GiroCrab/GiroCrab/pull/4139) · Kategorie vor Stichwort | Bereit zum Review · [#3667](https://github.com/GiroCrab/GiroCrab/issues/3667) | Zwei Fragen zur automatischen Einkommen-Rolle entscheidet das Review. Reihenfolge der Schema-Schritte: [#3974](https://github.com/GiroCrab/GiroCrab/issues/3974). |
 | [#4152](https://github.com/GiroCrab/GiroCrab/pull/4152) · Aufteilen unter Linux | Bereit zum Review · [#4049](https://github.com/GiroCrab/GiroCrab/issues/4049) | CI grün. Merge abwarten. |
 | [#4204](https://github.com/GiroCrab/GiroCrab/pull/4204) · Eingezogenes Mandat bleibt gesperrt | Bereit zum Review | Hat jetzt Schema-Schritt 84. CI grün. Merge abwarten. Kommt ein anderer Schritt zuerst, die Nummer anpassen ([#3974](https://github.com/GiroCrab/GiroCrab/issues/3974)). |
 | [#4340](https://github.com/GiroCrab/GiroCrab/pull/4340) · Konto verschwindet bei doppeltem Zugang nicht mehr | Bereit zum Review | CI grün, von jacboy gelesen, CodeRabbit ohne offene Hinweise. Merge abwarten. |
-| [#4418](https://github.com/GiroCrab/GiroCrab/pull/4418) · Core-Tests prüfen nach jedem Schreibzugriff 18 Regeln für den Tresor | Bereit zum Review | CI grün, CodeRabbit ohne offene Hinweise. Merge abwarten. |
 
 - [ ] [#3667](https://github.com/GiroCrab/GiroCrab/issues/3667) **Investment-Rolle, vor 1.0** — Rolle für Bestandskategorien und Vorrang der Kategorie stehen in [#4139](https://github.com/GiroCrab/GiroCrab/pull/4139). Reihenfolge mit [#3735](https://github.com/GiroCrab/GiroCrab/issues/3735) abstimmen.
 - [ ] [#4049](https://github.com/GiroCrab/GiroCrab/issues/4049) **Schutz vor Datenverlust, vor 1.0** — Aufteilungen: Core und lokale Schnittstelle sind mit [#4106](https://github.com/GiroCrab/GiroCrab/pull/4106) gemergt, Linux ist [#4152](https://github.com/GiroCrab/GiroCrab/pull/4152). Für Apple ist [#4226](https://github.com/GiroCrab/GiroCrab/pull/4226) von jacboy gemergt, das Ersetzen durch eine Kategorie ist [#4227](https://github.com/GiroCrab/GiroCrab/pull/4227). Offen sind die Rückfrage vor dem Entfernen einzelner Teile, unter Linux nach #4152, sowie Windows und Android.
-- [ ] [#1840](https://github.com/GiroCrab/GiroCrab/issues/1840) **Stempel beim Abgleich** — [#4062](https://github.com/GiroCrab/GiroCrab/pull/4062) und [#4171](https://github.com/GiroCrab/GiroCrab/pull/4171) sind gemergt, ein Lint meldet neue Abweichungen. Offen ist der Hinweis bei falscher Uhr ([#4063](https://github.com/GiroCrab/GiroCrab/pull/4063)).
+- [ ] [#1840](https://github.com/GiroCrab/GiroCrab/issues/1840) **Stempel beim Abgleich** — [#4062](https://github.com/GiroCrab/GiroCrab/pull/4062) und [#4171](https://github.com/GiroCrab/GiroCrab/pull/4171) sind gemergt, ein Lint meldet neue Abweichungen. Der Hinweis bei falscher Uhr ist mit [#4063](https://github.com/GiroCrab/GiroCrab/pull/4063) gemergt, Android zeigt ihn noch nicht.
 - [ ] **Schreibwege im Core** — [#4272](https://github.com/GiroCrab/GiroCrab/pull/4272) ist gemergt und behebt Fehler beim Zusammenführen von Buchungen. Als Nächstes schreibt nur noch eine Stelle im Core die Kategorie, abgesichert durch einen Lint. Der Umbau liegt lokal bereit. Notiz und Häkchen folgen nach demselben Muster, danach eine gemeinsame Übergabe der Eingaben, wenn eine Buchung eine andere ersetzt. Von den Korrekturen vorab ist nur noch [#4340](https://github.com/GiroCrab/GiroCrab/pull/4340) offen.
 - [ ] [#3510](https://github.com/GiroCrab/GiroCrab/issues/3510) **Umbuchungen** — Die automatische Zuordnung und die Migration bestehender Tresore sind offen. Bestehende Tresore anhand von [#3895](https://github.com/GiroCrab/GiroCrab/pull/3895) prüfen. Reihenfolge eigener Regeln und manuell umkategorisierte Gegenbuchungen klären.
 - [ ] [#3974](https://github.com/GiroCrab/GiroCrab/issues/3974) **Abgleich mit drei Geräten** — [#4202](https://github.com/GiroCrab/GiroCrab/pull/4202) und [#4203](https://github.com/GiroCrab/GiroCrab/pull/4203) von jacboy sind gemergt, Schema-Schritt 83 ist damit vergeben. Danach sind #4224, #4204, #4139 und #3873 vorgesehen. #4224 ist noch ein Entwurf, deshalb trägt #4204 jetzt die 84.
@@ -71,10 +68,6 @@ Ausgangspunkt ist [312a5f61](https://github.com/GiroCrab/GiroCrab/commit/312a5f6
 ## Nachrangig: Android und Windows
 
 Nur bei konkretem Anlass weiterführen.
-
-| PR | Stand | Nächster Schritt |
-|---|---|---|
-| [#3965](https://github.com/GiroCrab/GiroCrab/pull/3965) · Windows-Taganzeige | Bereit zum Review · [#2773](https://github.com/GiroCrab/GiroCrab/issues/2773) | Unter Linux mit Demo-Daten geprüft, nicht auf einem Windows-Rechner. Merge abwarten. |
 
 - [ ] [#3148](https://github.com/GiroCrab/GiroCrab/issues/3148) **Android** — [Rückmeldung](https://github.com/GiroCrab/GiroCrab/issues/3148#issuecomment-8072124735) liegt vor. Monatskopf und Top-Kategorien sind mit [#4102](https://github.com/GiroCrab/GiroCrab/pull/4102) auf main. Die fehlende Kernsumme behandelt [#4274](https://github.com/GiroCrab/GiroCrab/pull/4274) von tilllt, #3968 ist deshalb geschlossen. Der Hinweis auf die fehlende Zeile in `docs/android-parity.md` steht dort als Kommentar. Dialogprüfung mit [#1431](https://github.com/GiroCrab/GiroCrab/issues/1431) abstimmen.
 - [ ] [#2773](https://github.com/GiroCrab/GiroCrab/issues/2773) **Windows** — Tag-Auswahl im Aufteilen-Dialog testen. Die Tag-Zeile im Inspektor hat neben den drei Knöpfen keinen Platz und ist nicht zu sehen.
