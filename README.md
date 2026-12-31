@@ -15,9 +15,8 @@ Schwerpunkt sind Core, Linux-App, lokale Schnittstelle, CI und Doku. macOS kommt
 
 | PR | Stand | Nächster Schritt |
 |---|---|---|
-| [#4492](https://github.com/GiroCrab/GiroCrab/pull/4492) · Kategorie an einer Stelle schreiben | Bereit zum Review · [#4489](https://github.com/GiroCrab/GiroCrab/issues/4489), Schritt 1 | Wartet auf Maintainer. Nach dem Merge folgt Schritt 2: Notiz und Häkchen. |
+| [#4492](https://github.com/GiroCrab/GiroCrab/pull/4492) · Kategorie an einer Stelle schreiben | Bereit zum Review · [#4489](https://github.com/GiroCrab/GiroCrab/issues/4489), Schritt 1 | Swift-Job bleibt hängen, wie auf mehreren Branches seit dem 31.12. Seit #4519 (gemergt) nennt das CI-Log die Testklasse, dann die Ursache suchen. Nach dem Merge folgt Schritt 2: Notiz und Häkchen. |
 | [#4518](https://github.com/GiroCrab/GiroCrab/pull/4518) · Doku: Kategorierollen auf aktuellem Stand | Entwurf · schließt [#3667](https://github.com/GiroCrab/GiroCrab/issues/3667) | Nach der CodeRabbit-Prüfung bereit melden. |
-| [#4519](https://github.com/GiroCrab/GiroCrab/pull/4519) · CI: hängende Swift-Testklasse im Log nennen | Entwurf | Hänger auf mehreren Branches seit dem 31.12. eingrenzen, dann die Ursache beheben. |
 
 - [ ] [#3667](https://github.com/GiroCrab/GiroCrab/issues/3667) **Investment-Rolle, vor 1.0** — Rolle für Bestandskategorien und Vorrang der Kategorie sind mit [#4139](https://github.com/GiroCrab/GiroCrab/pull/4139) gemergt. Reihenfolge mit [#3735](https://github.com/GiroCrab/GiroCrab/issues/3735) abstimmen.
 - [ ] [#4049](https://github.com/GiroCrab/GiroCrab/issues/4049) **Schutz vor Datenverlust, vor 1.0** — Aufteilungen: Core und lokale Schnittstelle sind mit [#4106](https://github.com/GiroCrab/GiroCrab/pull/4106) gemergt, Linux mit [#4152](https://github.com/GiroCrab/GiroCrab/pull/4152). Für Apple sind [#4226](https://github.com/GiroCrab/GiroCrab/pull/4226) und [#4248](https://github.com/GiroCrab/GiroCrab/pull/4248) von jacboy gemergt. Die Rückfrage vor dem Entfernen einzelner Teile unter Linux ist mit [#4450](https://github.com/GiroCrab/GiroCrab/pull/4450) gemergt. Offen sind Windows und Android.
