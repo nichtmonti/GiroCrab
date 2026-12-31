@@ -10,14 +10,13 @@ Schwerpunkt sind Core, Linux-App, lokale Schnittstelle, CI und Doku. macOS kommt
 
 1. #4139 ist bereit zum Review und wartet auf Maintainer.
 2. #3966 und #3983 sind gemergt. Jetzt den Aufteilen-Dialog für Windows und Apple auf main nachziehen und beides anbinden: Das Speichern der Tags nutzt noch kein Dialog. Apple setzt auf den PR von jacboy zur Rückfrage beim Entfernen einzelner Teile auf. Die Kategorievorschläge außerhalb des Hauptthreads laden: Ohne Kategorie an der Buchung dauerte der Aufruf in einem Demo-Tresor mit 208.000 Buchungen 0,7 bis 1,2 s.
-3. #4049: Linux fragt nach, bevor einzelne Teile mit Tags oder Verknüpfungen entfernt werden (#4450, gemergt). Als Nächstes prüfen auch Linux und Windows, ob sich eine Aufteilung geändert hat, bevor eine Kategorie sie ersetzt. Vor dem Wiederherstellen einer Sicherung nennen Linux (#4470), Windows (#4472) und Android (#4478) künftig, was ersetzt wird. Danach entfällt im Core das Wiederherstellen ohne diese Prüfung.
+3. #4049: Linux fragt nach, bevor einzelne Teile mit Tags oder Verknüpfungen entfernt werden (#4450, gemergt). Als Nächstes prüfen auch Linux und Windows, ob sich eine Aufteilung geändert hat, bevor eine Kategorie sie ersetzt. Vor dem Wiederherstellen einer Sicherung nennt Windows, was ersetzt wird (#4472, gemergt), Linux (#4470) und Android (#4478) folgen. Danach entfällt im Core das Wiederherstellen ohne diese Prüfung.
 4. #4489: Jedes Feld im Tresor schreibt im Core nur noch eine Stelle, in 17 Schritten vor v1.0.0. Schritt 1 ist #4492. Wird ein Schritt gemergt, folgt der nächste.
 
 | PR | Stand | Nächster Schritt |
 |---|---|---|
 | [#4139](https://github.com/GiroCrab/GiroCrab/pull/4139) · Kategorie vor Stichwort | Bereit zum Review · [#3667](https://github.com/GiroCrab/GiroCrab/issues/3667) | Zwei Fragen zur automatischen Einkommen-Rolle entscheidet das Review. Mit main zusammengeführt. #4224 ist gemergt und belegt Schema-Schritt 85, die Rolle ist jetzt Schritt 86. Reihenfolge der Schema-Schritte: [#3974](https://github.com/GiroCrab/GiroCrab/issues/3974). |
 | [#4470](https://github.com/GiroCrab/GiroCrab/pull/4470) · Rückfrage vor dem Wiederherstellen, Linux | Bereit zum Review · [#4049](https://github.com/GiroCrab/GiroCrab/issues/4049) | Funde aus dem Review sind behoben, neues Review ist vorgemerkt. |
-| [#4472](https://github.com/GiroCrab/GiroCrab/pull/4472) · Rückfrage vor dem Wiederherstellen, Windows | Bereit zum Review · [#4049](https://github.com/GiroCrab/GiroCrab/issues/4049) | Wartet auf Maintainer. |
 | [#4478](https://github.com/GiroCrab/GiroCrab/pull/4478) · Rückfrage vor dem Wiederherstellen, Android | Bereit zum Review · [#4049](https://github.com/GiroCrab/GiroCrab/issues/4049) | Die Gerätetests laufen erst in der CI. Bilder fehlen, hier gibt es keinen Emulator. |
 | [#4492](https://github.com/GiroCrab/GiroCrab/pull/4492) · Kategorie an einer Stelle schreiben | Entwurf · [#4489](https://github.com/GiroCrab/GiroCrab/issues/4489), Schritt 1 | Wartet auf das CodeRabbit-Review, danach bereit zum Review. |
 
