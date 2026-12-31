@@ -10,12 +10,11 @@ Schwerpunkt sind Core, Linux-App, lokale Schnittstelle, CI und Doku. macOS kommt
 
 1. #4139 ist gemergt: Die Kategorie entscheidet vor Stichwörtern, Händler- und Kontoart. Offen ist, zwei Sätze in ADR 0003 zur automatischen Einkommen-Rolle anzupassen.
 2. #3966 und #3983 sind gemergt. Jetzt den Aufteilen-Dialog für Windows und Apple auf main nachziehen und beides anbinden: Das Speichern der Tags nutzt noch kein Dialog. Apple setzt auf den PR von jacboy zur Rückfrage beim Entfernen einzelner Teile auf. Die Kategorievorschläge außerhalb des Hauptthreads laden: Ohne Kategorie an der Buchung dauerte der Aufruf in einem Demo-Tresor mit 208.000 Buchungen 0,7 bis 1,2 s.
-3. #4049: Linux fragt nach, bevor einzelne Teile mit Tags oder Verknüpfungen entfernt werden (#4450, gemergt). Als Nächstes prüfen auch Linux und Windows, ob sich eine Aufteilung geändert hat, bevor eine Kategorie sie ersetzt. Vor dem Wiederherstellen einer Sicherung nennen jetzt alle Apps, was ersetzt wird (#4470, #4472, #4478, gemergt). Als Letztes entfällt im Core das Wiederherstellen ohne diese Prüfung (#4508, offen).
-4. #4489: Jedes Feld im Tresor schreibt im Core nur noch eine Stelle, in 17 Schritten vor v1.0.0. Schritt 1 ist #4492. Wird ein Schritt gemergt, folgt der nächste.
+3. #4049: Linux fragt nach, bevor einzelne Teile mit Tags oder Verknüpfungen entfernt werden (#4450, gemergt). Als Nächstes prüfen auch Linux und Windows, ob sich eine Aufteilung geändert hat, bevor eine Kategorie sie ersetzt. Vor dem Wiederherstellen einer Sicherung nennen jetzt alle Apps, was ersetzt wird (#4470, #4472, #4478, gemergt). Im Core gibt es das Wiederherstellen ohne diese Prüfung nicht mehr (#4508, gemergt).
+4. #4489: Jedes Feld im Tresor schreibt im Core nur noch eine Stelle, in 17 Schritten vor v1.0.0. Schritt 1 ist #4492, Schritt 2 (Notiz und Häkchen) liegt lokal fertig. Wird ein Schritt gemergt, folgt der nächste.
 
 | PR | Stand | Nächster Schritt |
 |---|---|---|
-| [#4508](https://github.com/GiroCrab/GiroCrab/pull/4508) · Core: Wiederherstellen nur noch mit Prüfung | Bereit zum Review · [#4049](https://github.com/GiroCrab/GiroCrab/issues/4049) | Wartet auf Maintainer. |
 | [#4492](https://github.com/GiroCrab/GiroCrab/pull/4492) · Kategorie an einer Stelle schreiben | Bereit zum Review · [#4489](https://github.com/GiroCrab/GiroCrab/issues/4489), Schritt 1 | Wartet auf Maintainer. Nach dem Merge folgt Schritt 2: Notiz und Häkchen. |
 
 - [ ] [#3667](https://github.com/GiroCrab/GiroCrab/issues/3667) **Investment-Rolle, vor 1.0** — Rolle für Bestandskategorien und Vorrang der Kategorie sind mit [#4139](https://github.com/GiroCrab/GiroCrab/pull/4139) gemergt. Reihenfolge mit [#3735](https://github.com/GiroCrab/GiroCrab/issues/3735) abstimmen.
