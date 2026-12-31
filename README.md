@@ -8,23 +8,22 @@ Stand 31.12.2026 · Öffentlich · Separater Branch `worklog`
 
 Schwerpunkt sind Core, Linux-App, lokale Schnittstelle, CI und Doku. macOS kommt gelegentlich dazu. Android und Windows stehen unter [Nachrangig](#nachrangig-android-und-windows).
 
-1. #4139 ist bereit zum Review und wartet auf Maintainer.
+1. #4139 ist gemergt: Die Kategorie entscheidet vor Stichwörtern, Händler- und Kontoart. Offen ist, zwei Sätze in ADR 0003 zur automatischen Einkommen-Rolle anzupassen.
 2. #3966 und #3983 sind gemergt. Jetzt den Aufteilen-Dialog für Windows und Apple auf main nachziehen und beides anbinden: Das Speichern der Tags nutzt noch kein Dialog. Apple setzt auf den PR von jacboy zur Rückfrage beim Entfernen einzelner Teile auf. Die Kategorievorschläge außerhalb des Hauptthreads laden: Ohne Kategorie an der Buchung dauerte der Aufruf in einem Demo-Tresor mit 208.000 Buchungen 0,7 bis 1,2 s.
 3. #4049: Linux fragt nach, bevor einzelne Teile mit Tags oder Verknüpfungen entfernt werden (#4450, gemergt). Als Nächstes prüfen auch Linux und Windows, ob sich eine Aufteilung geändert hat, bevor eine Kategorie sie ersetzt. Vor dem Wiederherstellen einer Sicherung nennen jetzt alle Apps, was ersetzt wird (#4470, #4472, #4478, gemergt). Als Letztes entfällt im Core das Wiederherstellen ohne diese Prüfung (#4508, offen).
 4. #4489: Jedes Feld im Tresor schreibt im Core nur noch eine Stelle, in 17 Schritten vor v1.0.0. Schritt 1 ist #4492. Wird ein Schritt gemergt, folgt der nächste.
 
 | PR | Stand | Nächster Schritt |
 |---|---|---|
-| [#4139](https://github.com/GiroCrab/GiroCrab/pull/4139) · Kategorie vor Stichwort | Bereit zum Review · [#3667](https://github.com/GiroCrab/GiroCrab/issues/3667) | Zwei Fragen zur automatischen Einkommen-Rolle entscheidet das Review. Mit main zusammengeführt. #4224 ist gemergt und belegt Schema-Schritt 85, die Rolle ist jetzt Schritt 86. Reihenfolge der Schema-Schritte: [#3974](https://github.com/GiroCrab/GiroCrab/issues/3974). |
 | [#4508](https://github.com/GiroCrab/GiroCrab/pull/4508) · Core: Wiederherstellen nur noch mit Prüfung | Entwurf · [#4049](https://github.com/GiroCrab/GiroCrab/issues/4049) | Wartet auf das CodeRabbit-Review, danach bereit zum Review. |
 | [#4492](https://github.com/GiroCrab/GiroCrab/pull/4492) · Kategorie an einer Stelle schreiben | Entwurf · [#4489](https://github.com/GiroCrab/GiroCrab/issues/4489), Schritt 1 | Wartet auf das CodeRabbit-Review, danach bereit zum Review. |
 
-- [ ] [#3667](https://github.com/GiroCrab/GiroCrab/issues/3667) **Investment-Rolle, vor 1.0** — Rolle für Bestandskategorien und Vorrang der Kategorie stehen in [#4139](https://github.com/GiroCrab/GiroCrab/pull/4139). Reihenfolge mit [#3735](https://github.com/GiroCrab/GiroCrab/issues/3735) abstimmen.
+- [ ] [#3667](https://github.com/GiroCrab/GiroCrab/issues/3667) **Investment-Rolle, vor 1.0** — Rolle für Bestandskategorien und Vorrang der Kategorie sind mit [#4139](https://github.com/GiroCrab/GiroCrab/pull/4139) gemergt. Reihenfolge mit [#3735](https://github.com/GiroCrab/GiroCrab/issues/3735) abstimmen.
 - [ ] [#4049](https://github.com/GiroCrab/GiroCrab/issues/4049) **Schutz vor Datenverlust, vor 1.0** — Aufteilungen: Core und lokale Schnittstelle sind mit [#4106](https://github.com/GiroCrab/GiroCrab/pull/4106) gemergt, Linux mit [#4152](https://github.com/GiroCrab/GiroCrab/pull/4152). Für Apple sind [#4226](https://github.com/GiroCrab/GiroCrab/pull/4226) und [#4248](https://github.com/GiroCrab/GiroCrab/pull/4248) von jacboy gemergt. Die Rückfrage vor dem Entfernen einzelner Teile unter Linux ist mit [#4450](https://github.com/GiroCrab/GiroCrab/pull/4450) gemergt. Offen sind Windows und Android.
 - [ ] [#1840](https://github.com/GiroCrab/GiroCrab/issues/1840) **Stempel beim Abgleich** — [#4062](https://github.com/GiroCrab/GiroCrab/pull/4062) und [#4171](https://github.com/GiroCrab/GiroCrab/pull/4171) sind gemergt, ein Lint meldet neue Abweichungen. Der Hinweis bei falscher Uhr ist mit [#4063](https://github.com/GiroCrab/GiroCrab/pull/4063) gemergt, Android zeigt ihn noch nicht.
 - [ ] [#4489](https://github.com/GiroCrab/GiroCrab/issues/4489) **Schreibwege im Core, vor 1.0** — Das Issue nennt Anlass, Schritte und Stand. Die Korrekturen vorab sind gemergt, der Umbau liegt lokal fertig und kommt in 17 PRs nacheinander. Schritt 17 wartet auf [#3873](https://github.com/GiroCrab/GiroCrab/pull/3873).
 - [ ] [#3510](https://github.com/GiroCrab/GiroCrab/issues/3510) **Umbuchungen** — Die automatische Zuordnung und die Migration bestehender Tresore sind offen. Bestehende Tresore anhand von [#3895](https://github.com/GiroCrab/GiroCrab/pull/3895) prüfen. Reihenfolge eigener Regeln und manuell umkategorisierte Gegenbuchungen klären.
-- [ ] [#3974](https://github.com/GiroCrab/GiroCrab/issues/3974) **Abgleich mit drei Geräten** — [#4202](https://github.com/GiroCrab/GiroCrab/pull/4202) und [#4203](https://github.com/GiroCrab/GiroCrab/pull/4203) von jacboy sind gemergt, Schema-Schritt 83 ist damit vergeben. [#4204](https://github.com/GiroCrab/GiroCrab/pull/4204) ist als Schritt 84 gemergt. #4224 ist als Schritt 85 gemergt, #4139 nutzt Schritt 86. #3873 folgt danach.
+- [ ] [#3974](https://github.com/GiroCrab/GiroCrab/issues/3974) **Abgleich mit drei Geräten** — [#4202](https://github.com/GiroCrab/GiroCrab/pull/4202) und [#4203](https://github.com/GiroCrab/GiroCrab/pull/4203) von jacboy sind gemergt, Schema-Schritt 83 ist damit vergeben. [#4204](https://github.com/GiroCrab/GiroCrab/pull/4204) ist als Schritt 84 gemergt. #4224 ist als Schritt 85 gemergt, #4139 als Schritt 86. #3873 folgt danach.
 - [ ] [#2171](https://github.com/GiroCrab/GiroCrab/issues/2171) **App-Protokoll** — Alle vier Schritte gemergt. SQLite-Pfade und wartende Einträge sind im Review geklärt. Zwei spätere Hinweise bleiben offen. [Sperre bei Dateizugriff](https://github.com/GiroCrab/GiroCrab/pull/3840#discussion_r5059899446) und [fehlgeschlagene Löschung](https://github.com/GiroCrab/GiroCrab/pull/3840#discussion_r5059899448) prüfen.
 
 ### Arbeitsstände im Fork
@@ -51,7 +50,7 @@ Ausgangspunkt ist [312a5f61](https://github.com/GiroCrab/GiroCrab/commit/312a5f6
 - Windows-Client auf Linux: 553 Tests für `feat/split-draft-tags` und drei Tag-Tests für `fix/windows-confirm-tags` bestanden. Bedienung und Darstellung auf Windows noch prüfen.
 - Lokale Tests auf Android und Apple standen bei diesem Lauf aus. Es wurde kein bestehender Tresor migriert.
 - Vor der Migration zu #3510 den Fall „Shop, Bankeinzug“ klären. Der Test mit allen Startregeln bestätigt, dass Einkauf und Erstattung beide neutral werden. Der Saldo allein zeigt den Fehler nicht.
-- #3667 prüft den Abgleich bei gleicher und geänderter Position der Kategorie. Die Umstellung der Klassifikation und die einmalige Übernahme der Rolle stehen aus. Die Schemaversion von #3904 ist inzwischen auf main.
+- #3667 prüft den Abgleich bei gleicher und geänderter Position der Kategorie. Die Umstellung der Klassifikation und die einmalige Übernahme der Rolle sind mit #4139 gemergt. Die Schemaversion von #3904 ist inzwischen auf main.
 
 ### Tags je Teil
 
