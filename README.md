@@ -16,7 +16,7 @@ Schwerpunkt sind Core, Linux-App, lokale Schnittstelle, CI und Doku. macOS kommt
 | PR | Stand | Nächster Schritt |
 |---|---|---|
 | [#4508](https://github.com/GiroCrab/GiroCrab/pull/4508) · Core: Wiederherstellen nur noch mit Prüfung | Bereit zum Review · [#4049](https://github.com/GiroCrab/GiroCrab/issues/4049) | Wartet auf Maintainer. |
-| [#4492](https://github.com/GiroCrab/GiroCrab/pull/4492) · Kategorie an einer Stelle schreiben | Entwurf · [#4489](https://github.com/GiroCrab/GiroCrab/issues/4489), Schritt 1 | Wartet auf das CodeRabbit-Review, danach bereit zum Review. |
+| [#4492](https://github.com/GiroCrab/GiroCrab/pull/4492) · Kategorie an einer Stelle schreiben | Bereit zum Review · [#4489](https://github.com/GiroCrab/GiroCrab/issues/4489), Schritt 1 | Wartet auf Maintainer. Nach dem Merge folgt Schritt 2: Notiz und Häkchen. |
 
 - [ ] [#3667](https://github.com/GiroCrab/GiroCrab/issues/3667) **Investment-Rolle, vor 1.0** — Rolle für Bestandskategorien und Vorrang der Kategorie sind mit [#4139](https://github.com/GiroCrab/GiroCrab/pull/4139) gemergt. Reihenfolge mit [#3735](https://github.com/GiroCrab/GiroCrab/issues/3735) abstimmen.
 - [ ] [#4049](https://github.com/GiroCrab/GiroCrab/issues/4049) **Schutz vor Datenverlust, vor 1.0** — Aufteilungen: Core und lokale Schnittstelle sind mit [#4106](https://github.com/GiroCrab/GiroCrab/pull/4106) gemergt, Linux mit [#4152](https://github.com/GiroCrab/GiroCrab/pull/4152). Für Apple sind [#4226](https://github.com/GiroCrab/GiroCrab/pull/4226) und [#4248](https://github.com/GiroCrab/GiroCrab/pull/4248) von jacboy gemergt. Die Rückfrage vor dem Entfernen einzelner Teile unter Linux ist mit [#4450](https://github.com/GiroCrab/GiroCrab/pull/4450) gemergt. Offen sind Windows und Android.
