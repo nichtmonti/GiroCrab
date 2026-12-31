@@ -8,7 +8,7 @@ Stand 31.12.2026 · Öffentlich · Separater Branch `worklog`
 
 Schwerpunkt sind Core, Linux-App, lokale Schnittstelle, CI und Doku. macOS kommt gelegentlich dazu. Android und Windows stehen unter [Nachrangig](#nachrangig-android-und-windows).
 
-1. #4139, #4443 und #4450 sind bereit zum Review und warten auf Maintainer.
+1. #4139 und #4450 sind bereit zum Review und warten auf Maintainer.
 2. #3966 und #3983 sind gemergt. Jetzt den Aufteilen-Dialog für Windows und Apple auf main nachziehen und beides anbinden: Das Speichern der Tags nutzt noch kein Dialog. Apple setzt auf den PR von jacboy zur Rückfrage beim Entfernen einzelner Teile auf. Die Kategorievorschläge außerhalb des Hauptthreads laden: Ohne Kategorie an der Buchung dauerte der Aufruf in einem Demo-Tresor mit 208.000 Buchungen 0,7 bis 1,2 s.
 3. #4049: Linux fragt nach, bevor einzelne Teile mit Tags oder Verknüpfungen entfernt werden (#4450). Als Nächstes prüfen auch Linux und Windows, ob sich eine Aufteilung geändert hat, bevor eine Kategorie sie ersetzt.
 4. #4272 ist gemergt. Der nächste Schritt unter Schreibwege im Core ist fertig, der PR dazu ist vorerst zurückgestellt.
@@ -16,7 +16,6 @@ Schwerpunkt sind Core, Linux-App, lokale Schnittstelle, CI und Doku. macOS kommt
 | PR | Stand | Nächster Schritt |
 |---|---|---|
 | [#4139](https://github.com/GiroCrab/GiroCrab/pull/4139) · Kategorie vor Stichwort | Bereit zum Review · [#3667](https://github.com/GiroCrab/GiroCrab/issues/3667) | Zwei Fragen zur automatischen Einkommen-Rolle entscheidet das Review. Der Konflikt mit main bleibt, bis #4224 gemergt ist, danach auf Schritt 86 umstellen. Reihenfolge der Schema-Schritte: [#3974](https://github.com/GiroCrab/GiroCrab/issues/3974). |
-| [#4443](https://github.com/GiroCrab/GiroCrab/pull/4443) · Zusammengeführtes Konto zeigt sofort den aktuellen Stand | Bereit zum Review, folgt auf [#4340](https://github.com/GiroCrab/GiroCrab/pull/4340) | Reviews und CI ohne Befund. Der Merge-Lauf brach am Rust-Download ab, der PR muss neu eingereiht werden. |
 | [#4450](https://github.com/GiroCrab/GiroCrab/pull/4450) · Linux fragt vor dem Entfernen von Teilen nach | Bereit zum Review · [#4049](https://github.com/GiroCrab/GiroCrab/issues/4049) | Reviews und CI ohne Befund. Merge abwarten. |
 
 - [ ] [#3667](https://github.com/GiroCrab/GiroCrab/issues/3667) **Investment-Rolle, vor 1.0** — Rolle für Bestandskategorien und Vorrang der Kategorie stehen in [#4139](https://github.com/GiroCrab/GiroCrab/pull/4139). Reihenfolge mit [#3735](https://github.com/GiroCrab/GiroCrab/issues/3735) abstimmen.
@@ -100,6 +99,7 @@ ADR 0005 ([#1871](https://github.com/GiroCrab/GiroCrab/pull/1871)) und ADR 0006 
 
 ### 31.12.2026
 
+- [x] [#4443](https://github.com/GiroCrab/GiroCrab/pull/4443) — Ein zusammengeführtes Konto zeigt sofort Kontostand, Namen und Notiz der benutzten Kopie, ein eigener Einstandskurs bleibt erhalten.
 - [x] [#4442](https://github.com/GiroCrab/GiroCrab/pull/4442) — Neue Tresore haben keine Startkategorie „Erstattungen“ unter „Einnahmen“ mehr, auch die Startregel dazu entfällt.
 - [x] [#4445](https://github.com/GiroCrab/GiroCrab/pull/4445) — Android-Test für Offline-Konten scheitert nicht mehr am Monatsletzten.
 
