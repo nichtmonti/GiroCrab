@@ -16,7 +16,7 @@ Schwerpunkt sind Core, Linux-App, lokale Schnittstelle, CI und Doku. macOS kommt
 | PR | Stand | Nächster Schritt |
 |---|---|---|
 | [#4549](https://github.com/GiroCrab/GiroCrab/pull/4549) · Vor dem Ersetzen einer Aufteilung nennt Linux, was verloren geht | Bereit zum Review · [#4049](https://github.com/GiroCrab/GiroCrab/issues/4049) | Auf den Merge warten |
-| [#4550](https://github.com/GiroCrab/GiroCrab/pull/4550) · Vor dem Ersetzen einer Aufteilung nennt Windows, was verloren geht | Entwurf, CodeRabbit-Review angefordert · [#4049](https://github.com/GiroCrab/GiroCrab/issues/4049) | Review auswerten, dann „Bereit“ |
+| [#4550](https://github.com/GiroCrab/GiroCrab/pull/4550) · Vor dem Ersetzen einer Aufteilung nennt Windows, was verloren geht | Bereit zum Review · [#4049](https://github.com/GiroCrab/GiroCrab/issues/4049) | Auf den Merge warten |
 | [#4545](https://github.com/GiroCrab/GiroCrab/pull/4545) · IBAN der Bank gewinnt beim Abgleich in beiden Richtungen | Bereit zum Review · [#4489](https://github.com/GiroCrab/GiroCrab/issues/4489), Schritt 4 | Nach dem Merge folgt Schritt 5: Abgleich der Kategorien und Regeln. |
 
 - [x] [#3667](https://github.com/GiroCrab/GiroCrab/issues/3667) **Investment-Rolle, vor 1.0** — Rolle für Bestandskategorien und Vorrang der Kategorie sind mit [#4139](https://github.com/GiroCrab/GiroCrab/pull/4139) gemergt. Reihenfolge mit [#3735](https://github.com/GiroCrab/GiroCrab/issues/3735) abstimmen.
