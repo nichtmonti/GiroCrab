@@ -15,7 +15,7 @@ Schwerpunkt sind Core, Linux-App, lokale Schnittstelle, CI und Doku. macOS kommt
 
 | PR | Stand | Nächster Schritt |
 |---|---|---|
-| [#4565](https://github.com/GiroCrab/GiroCrab/pull/4565): Schritt 5 von #4489, Abgleich der Kategorien und Regeln | Entwurf, wartet auf die automatische Prüfung | Nach dem Merge folgt Schritt 6: Abgleich der Mandate, Tags und Belege. |
+| [#4565](https://github.com/GiroCrab/GiroCrab/pull/4565): Schritt 5 von #4489, Abgleich der Kategorien und Regeln | Bereit zum Review | Nach dem Merge folgt Schritt 6: Abgleich der Mandate, Tags und Belege. |
 
 - [x] [#3667](https://github.com/GiroCrab/GiroCrab/issues/3667) **Investment-Rolle, vor 1.0** — Rolle für Bestandskategorien und Vorrang der Kategorie sind mit [#4139](https://github.com/GiroCrab/GiroCrab/pull/4139) gemergt. Reihenfolge mit [#3735](https://github.com/GiroCrab/GiroCrab/issues/3735) abstimmen.
 - [ ] [#4049](https://github.com/GiroCrab/GiroCrab/issues/4049) **Schutz vor Datenverlust, vor 1.0** — Aufteilungen: Core und lokale Schnittstelle sind mit [#4106](https://github.com/GiroCrab/GiroCrab/pull/4106) gemergt, Linux mit [#4152](https://github.com/GiroCrab/GiroCrab/pull/4152). Für Apple sind [#4226](https://github.com/GiroCrab/GiroCrab/pull/4226) und [#4248](https://github.com/GiroCrab/GiroCrab/pull/4248) von jacboy gemergt. Die Rückfrage vor dem Entfernen einzelner Teile unter Linux ist mit [#4450](https://github.com/GiroCrab/GiroCrab/pull/4450) gemergt. Wenn eine Kategorie eine Aufteilung ersetzt, fragen Linux ([#4549](https://github.com/GiroCrab/GiroCrab/pull/4549)) und Windows ([#4550](https://github.com/GiroCrab/GiroCrab/pull/4550)) jetzt geprüft nach. Offen sind die Rückfrage vor dem Entfernen einzelner Teile unter Windows und beides unter Android.
